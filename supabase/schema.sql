@@ -1,0 +1,352 @@
+-- ============================================================================
+-- TUKI-TUKI · Esquema completo para Supabase (PostgreSQL + RLS + Realtime)
+-- Copia y pega todo este archivo en: Supabase Dashboard -> SQL Editor -> Run
+-- ============================================================================
+
+create extension if not exists pgcrypto;
+
+-- 1. Perfiles de cada integrante de la pareja
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  display_name text not null default 'Michi',
+  cat_avatar text not null default 'naranja',
+  accent_color text not null default '#FF8A3D',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 2. Espacios compartidos de pareja
+create table if not exists public.couples (
+  id uuid primary key default gen_random_uuid(),
+  name text not null default 'Nuestras Finanzas',
+  currency_code text not null default 'USD',
+  invite_code text not null unique,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+
+-- 3. Miembros enlazados (máximo 2 personas por espacio)
+create table if not exists public.couple_members (
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  role text not null default 'partner' check (role in ('owner', 'partner')),
+  joined_at timestamptz not null default now(),
+  primary key (couple_id, user_id)
+);
+
+-- 4. Movimientos financieros compartidos (ingresos y gastos)
+create table if not exists public.transactions (
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  created_by uuid not null references auth.users(id) on delete cascade,
+  created_by_name text not null,
+  created_by_cat text not null default 'naranja',
+  type text not null check (type in ('income', 'expense')),
+  amount numeric(12, 2) not null check (amount > 0),
+  title text not null,
+  category text not null,
+  notes text,
+  occurred_at date not null default current_date,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 5. Historial de actividad en vivo (para ver exactamente quién añadió, editó o eliminó)
+create table if not exists public.activity_logs (
+  id uuid primary key default gen_random_uuid(),
+  couple_id uuid not null references public.couples(id) on delete cascade,
+  actor_id uuid not null references auth.users(id) on delete cascade,
+  actor_name text not null,
+  actor_cat text not null default 'naranja',
+  action text not null check (
+    action in ('added', 'updated', 'deleted', 'joined', 'created_space', 'updated_currency')
+  ),
+  tx_type text check (tx_type in ('income', 'expense')),
+  tx_title text,
+  tx_amount numeric(12, 2),
+  tx_category text,
+  message text not null,
+  created_at timestamptz not null default now()
+);
+
+-- Índices para consultas rápidas
+create index if not exists idx_couple_members_user on public.couple_members(user_id);
+create index if not exists idx_transactions_couple_date on public.transactions(couple_id, occurred_at desc, created_at desc);
+create index if not exists idx_activity_logs_couple_created on public.activity_logs(couple_id, created_at desc);
+
+-- ============================================================================
+-- Función auxiliar para evitar recursión en políticas RLS
+-- ============================================================================
+create or replace function public.is_couple_member(p_couple_id uuid)
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.couple_members
+    where couple_id = p_couple_id
+      and user_id = auth.uid()
+  );
+$$;
+
+-- ============================================================================
+-- Activar Row Level Security (RLS)
+-- ============================================================================
+alter table public.profiles enable row level security;
+alter table public.couples enable row level security;
+alter table public.couple_members enable row level security;
+alter table public.transactions enable row level security;
+alter table public.activity_logs enable row level security;
+
+-- Políticas de profiles: ver tu propio perfil o el de tu pareja
+drop policy if exists "profiles_select" on public.profiles;
+create policy "profiles_select" on public.profiles
+for select using (
+  id = auth.uid()
+  or exists (
+    select 1
+    from public.couple_members cm1
+    join public.couple_members cm2 on cm1.couple_id = cm2.couple_id
+    where cm1.user_id = auth.uid()
+      and cm2.user_id = profiles.id
+  )
+);
+
+drop policy if exists "profiles_insert" on public.profiles;
+create policy "profiles_insert" on public.profiles
+for insert with check (id = auth.uid());
+
+drop policy if exists "profiles_update" on public.profiles;
+create policy "profiles_update" on public.profiles
+for update using (id = auth.uid());
+
+-- Políticas de couples
+drop policy if exists "couples_select" on public.couples;
+create policy "couples_select" on public.couples
+for select using (public.is_couple_member(id));
+
+drop policy if exists "couples_update" on public.couples;
+create policy "couples_update" on public.couples
+for update using (public.is_couple_member(id));
+
+-- Políticas de couple_members
+drop policy if exists "couple_members_select" on public.couple_members;
+create policy "couple_members_select" on public.couple_members
+for select using (public.is_couple_member(couple_id));
+
+-- Políticas de transactions
+drop policy if exists "transactions_select" on public.transactions;
+create policy "transactions_select" on public.transactions
+for select using (public.is_couple_member(couple_id));
+
+drop policy if exists "transactions_insert" on public.transactions;
+create policy "transactions_insert" on public.transactions
+for insert with check (
+  public.is_couple_member(couple_id)
+  and created_by = auth.uid()
+);
+
+drop policy if exists "transactions_update" on public.transactions;
+create policy "transactions_update" on public.transactions
+for update using (public.is_couple_member(couple_id));
+
+drop policy if exists "transactions_delete" on public.transactions;
+create policy "transactions_delete" on public.transactions
+for delete using (public.is_couple_member(couple_id));
+
+-- Políticas de activity_logs
+drop policy if exists "activity_logs_select" on public.activity_logs;
+create policy "activity_logs_select" on public.activity_logs
+for select using (public.is_couple_member(couple_id));
+
+drop policy if exists "activity_logs_insert" on public.activity_logs;
+create policy "activity_logs_insert" on public.activity_logs
+for insert with check (
+  public.is_couple_member(couple_id)
+  and actor_id = auth.uid()
+);
+
+-- ============================================================================
+-- RPC: Crear espacio de pareja con código de invitación único
+-- ============================================================================
+create or replace function public.create_couple_space(
+  p_name text,
+  p_currency text,
+  p_display_name text,
+  p_cat_avatar text default 'naranja',
+  p_accent_color text default '#FF8A3D'
+)
+returns public.couples
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_code text;
+  v_couple public.couples;
+  v_chars text := 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  v_i int;
+begin
+  if v_uid is null then
+    raise exception 'Debes iniciar sesión primero';
+  end if;
+
+  -- Upsert del perfil
+  insert into public.profiles (id, display_name, cat_avatar, accent_color)
+  values (v_uid, coalesce(nullif(trim(p_display_name), ''), 'Michi'), p_cat_avatar, p_accent_color)
+  on conflict (id) do update
+    set display_name = excluded.display_name,
+        cat_avatar = excluded.cat_avatar,
+        accent_color = excluded.accent_color,
+        updated_at = now();
+
+  -- Generar código único de 6 caracteres
+  loop
+    v_code := '';
+    for v_i in 1..6 loop
+      v_code := v_code || substr(v_chars, floor(random() * length(v_chars) + 1)::int, 1);
+    end loop;
+    exit when not exists (select 1 from public.couples where invite_code = v_code);
+  end loop;
+
+  insert into public.couples (name, currency_code, invite_code, created_by)
+  values (
+    coalesce(nullif(trim(p_name), ''), 'Nuestro Nidito'),
+    coalesce(nullif(upper(trim(p_currency)), ''), 'USD'),
+    v_code,
+    v_uid
+  )
+  returning * into v_couple;
+
+  insert into public.couple_members (couple_id, user_id, role)
+  values (v_couple.id, v_uid, 'owner');
+
+  insert into public.activity_logs (
+    couple_id, actor_id, actor_name, actor_cat, action, message
+  )
+  values (
+    v_couple.id,
+    v_uid,
+    coalesce(nullif(trim(p_display_name), ''), 'Michi'),
+    p_cat_avatar,
+    'created_space',
+    coalesce(nullif(trim(p_display_name), ''), 'Michi') || ' creó el espacio compartido "' || v_couple.name || '"'
+  );
+
+  return v_couple;
+end;
+$$;
+
+-- ============================================================================
+-- RPC: Unirse a un espacio de pareja mediante código de invitación
+-- ============================================================================
+create or replace function public.join_couple_by_code(
+  p_invite_code text,
+  p_display_name text,
+  p_cat_avatar text default 'calico',
+  p_accent_color text default '#FF5C8A'
+)
+returns public.couples
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_couple public.couples;
+  v_member_count int;
+  v_already_member boolean;
+  v_clean_name text := coalesce(nullif(trim(p_display_name), ''), 'Michi 2');
+begin
+  if v_uid is null then
+    raise exception 'Debes iniciar sesión primero';
+  end if;
+
+  select * into v_couple
+  from public.couples
+  where invite_code = upper(trim(p_invite_code));
+
+  if v_couple.id is null then
+    raise exception 'Código de invitación no encontrado. Revisa las letras e inténtalo de nuevo.';
+  end if;
+
+  -- Upsert del perfil
+  insert into public.profiles (id, display_name, cat_avatar, accent_color)
+  values (v_uid, v_clean_name, p_cat_avatar, p_accent_color)
+  on conflict (id) do update
+    set display_name = excluded.display_name,
+        cat_avatar = excluded.cat_avatar,
+        accent_color = excluded.accent_color,
+        updated_at = now();
+
+  select exists (
+    select 1 from public.couple_members
+    where couple_id = v_couple.id and user_id = v_uid
+  ) into v_already_member;
+
+  if not v_already_member then
+    select count(*) into v_member_count
+    from public.couple_members
+    where couple_id = v_couple.id;
+
+    if v_member_count >= 2 then
+      raise exception 'Este espacio ya tiene 2 gatitos enlazados.';
+    end if;
+
+    insert into public.couple_members (couple_id, user_id, role)
+    values (v_couple.id, v_uid, 'partner');
+
+    insert into public.activity_logs (
+      couple_id, actor_id, actor_name, actor_cat, action, message
+    )
+    values (
+      v_couple.id,
+      v_uid,
+      v_clean_name,
+      p_cat_avatar,
+      'joined',
+      v_clean_name || ' se enlazó al espacio compartido con código ' || v_couple.invite_code
+    );
+  end if;
+
+  return v_couple;
+end;
+$$;
+
+-- ============================================================================
+-- Habilitar Supabase Realtime para actualizaciones al instante
+-- ============================================================================
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'transactions'
+  ) then
+    alter publication supabase_realtime add table public.transactions;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'activity_logs'
+  ) then
+    alter publication supabase_realtime add table public.activity_logs;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'couple_members'
+  ) then
+    alter publication supabase_realtime add table public.couple_members;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'couples'
+  ) then
+    alter publication supabase_realtime add table public.couples;
+  end if;
+end $$;
