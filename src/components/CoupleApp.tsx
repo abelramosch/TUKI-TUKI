@@ -119,7 +119,7 @@ export function CoupleApp() {
 
   // Load Supabase couple workspace for logged-in user
   const loadSupabaseWorkspace = useCallback(
-    async (uid: string) => {
+    async (uid: string, throwOnError = false) => {
       const supabase = getSupabaseClient();
       if (!supabase) return;
 
@@ -131,13 +131,15 @@ export function CoupleApp() {
         .limit(1);
 
       if (membershipErr) {
+        const msg = membershipErr.message.includes('does not exist')
+          ? 'Falta ejecutar supabase/schema.sql en el SQL Editor de Supabase.'
+          : membershipErr.message;
         pushToast({
           title: 'Error conectando con Supabase',
-          subtitle: membershipErr.message.includes('does not exist')
-            ? 'Ejecuta supabase/schema.sql en el SQL Editor de Supabase.'
-            : membershipErr.message,
+          subtitle: msg,
           tone: 'coral',
         });
+        if (throwOnError) throw new Error(msg);
         return;
       }
 
@@ -146,6 +148,11 @@ export function CoupleApp() {
         setMembers([]);
         setTransactions([]);
         setActivities([]);
+        if (throwOnError) {
+          throw new Error(
+            'El espacio se creó pero no pudimos leer tu membresía. Vuelve a ejecutar supabase/schema.sql en Supabase.'
+          );
+        }
         return;
       }
 
@@ -173,11 +180,13 @@ export function CoupleApp() {
       ]);
 
       if (coupleRes.error || membersRes.error) {
+        const msg = coupleRes.error?.message || membersRes.error?.message || 'Error al cargar el espacio.';
         pushToast({
           title: 'No se pudo cargar tu nidito',
-          subtitle: coupleRes.error?.message || membersRes.error?.message,
+          subtitle: msg,
           tone: 'coral',
         });
+        if (throwOnError) throw new Error(msg);
         return;
       }
 
@@ -279,15 +288,16 @@ export function CoupleApp() {
           if (user) {
             await loadSupabaseWorkspace(user.id);
           }
-          setBooting(false);
+          if (mounted) setBooting(false);
 
-          const { data: listener } = supabase.auth.onAuthStateChange(async (_event, session) => {
+          // IMPORTANT: Keep onAuthStateChange strictly synchronous!
+          // Awaiting Supabase queries inside onAuthStateChange deadlocks GoTrue's internal auth lock.
+          const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
             const nextUser = session?.user ?? null;
             setAuthUserId(nextUser?.id ?? null);
             setAuthEmail(nextUser?.email ?? null);
             if (nextUser) {
               setIsDemoMode(false);
-              await loadSupabaseWorkspace(nextUser.id);
             } else {
               setCouple(null);
               setMembers([]);
@@ -323,6 +333,21 @@ export function CoupleApp() {
       });
     };
   }, [loadSupabaseWorkspace]);
+
+  // Load workspace whenever the authenticated user changes (safely outside GoTrue auth lock)
+  useEffect(() => {
+    if (!isSupabaseConfigured || isDemoMode || !authUserId || booting) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      if (active) {
+        void loadSupabaseWorkspace(authUserId);
+      }
+    }, 0);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [authUserId, isDemoMode, booting, loadSupabaseWorkspace]);
 
   // Supabase Realtime subscriptions
   useEffect(() => {
@@ -973,16 +998,32 @@ export function CoupleApp() {
   // Onboarding / Auth / Couple Linking screen
   if (!couple || !currentMember) {
     return (
-      <AuthOnboarding
-        authenticatedUserId={authUserId}
-        authenticatedEmail={authEmail}
-        initialInviteCode={initialInviteCode}
-        onSupabaseSpaceReady={async () => {
-          if (authUserId) await loadSupabaseWorkspace(authUserId);
-        }}
-        onStartDemo={handleStartDemo}
-        onSignOut={authUserId ? handleSignOut : undefined}
-      />
+      <>
+        <AuthOnboarding
+          key={authUserId ?? 'anon'}
+          authenticatedUserId={authUserId}
+          authenticatedEmail={authEmail}
+          initialInviteCode={initialInviteCode}
+          onSupabaseSpaceReady={async () => {
+            if (authUserId) await loadSupabaseWorkspace(authUserId, true);
+          }}
+          onStartDemo={handleStartDemo}
+          onSignOut={authUserId ? handleSignOut : undefined}
+        />
+        {toasts.length > 0 && (
+          <div className="toast-stack" aria-live="polite">
+            {toasts.map((t) => (
+              <div key={t.id} className={`toast-card toast-${t.tone}`}>
+                <CatAvatar catId={t.cat ?? 'naranja'} size={38} mood="wink" />
+                <div style={{ minWidth: 0 }}>
+                  <div className="toast-title">{t.title}</div>
+                  {t.subtitle && <div className="toast-sub">{t.subtitle}</div>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </>
     );
   }
 

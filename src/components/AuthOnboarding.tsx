@@ -65,6 +65,16 @@ export function AuthOnboarding({
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  const extractErrorMessage = (err: unknown, fallback: string): string => {
+    if (err instanceof Error && err.message) return err.message;
+    if (typeof err === 'object' && err !== null && 'message' in err) {
+      const m = (err as { message?: unknown }).message;
+      if (typeof m === 'string' && m.trim()) return m;
+    }
+    if (typeof err === 'string' && err.trim()) return err;
+    return fallback;
+  };
+
   const formatAuthError = (raw: string): string => {
     const msg = raw.toLowerCase();
     if (msg.includes('invalid login credentials')) {
@@ -82,8 +92,15 @@ export function AuthOnboarding({
     if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
       return 'Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.';
     }
-    if (msg.includes('does not exist')) {
+    if (
+      msg.includes('does not exist') ||
+      msg.includes('could not find the function') ||
+      msg.includes('schema cache')
+    ) {
       return 'Falta ejecutar supabase/schema.sql en el SQL Editor de tu proyecto Supabase.';
+    }
+    if (msg.includes('failed to fetch')) {
+      return 'No se pudo conectar con Supabase. Revisa tu conexión o la URL en Vercel.';
     }
     return raw;
   };
@@ -128,7 +145,7 @@ export function AuthOnboarding({
         if (signInErr) throw signInErr;
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Error de autenticación.';
+      const msg = extractErrorMessage(err, 'Error de autenticación.');
       setError(formatAuthError(msg));
     } finally {
       setLoading(false);
@@ -154,7 +171,7 @@ export function AuthOnboarding({
       if (rpcErr) throw rpcErr;
       await onSupabaseSpaceReady();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'No se pudo crear el espacio compartido.';
+      const msg = extractErrorMessage(err, 'No se pudo crear el espacio compartido.');
       setError(formatAuthError(msg));
     } finally {
       setLoading(false);
@@ -194,7 +211,7 @@ export function AuthOnboarding({
       }
       await onSupabaseSpaceReady();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Código no válido o espacio lleno.';
+      const msg = extractErrorMessage(err, 'Código no válido o espacio lleno.');
       setError(formatAuthError(msg));
     } finally {
       setLoading(false);
