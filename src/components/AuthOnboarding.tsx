@@ -65,6 +65,29 @@ export function AuthOnboarding({
   const [error, setError] = useState('');
   const [infoMsg, setInfoMsg] = useState('');
 
+  const formatAuthError = (raw: string): string => {
+    const msg = raw.toLowerCase();
+    if (msg.includes('invalid login credentials')) {
+      return 'Correo o contraseña incorrectos. Revísalos e inténtalo de nuevo.';
+    }
+    if (msg.includes('email not confirmed')) {
+      return 'Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o spam.';
+    }
+    if (msg.includes('user already registered')) {
+      return 'Este correo ya tiene una cuenta. Cambia a la pestaña "Iniciar sesión".';
+    }
+    if (msg.includes('password should be at least')) {
+      return 'La contraseña debe tener al menos 6 caracteres.';
+    }
+    if (msg.includes('rate limit') || msg.includes('over_email_send_rate_limit')) {
+      return 'Demasiados intentos seguidos. Espera un minuto e inténtalo de nuevo.';
+    }
+    if (msg.includes('does not exist')) {
+      return 'Falta ejecutar supabase/schema.sql en el SQL Editor de tu proyecto Supabase.';
+    }
+    return raw;
+  };
+
   const handleSupabaseAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -75,11 +98,23 @@ export function AuthOnboarding({
     setLoading(true);
     try {
       if (authTab === 'signup') {
+        const redirectBase =
+          typeof window !== 'undefined'
+            ? initialInviteCode
+              ? `${window.location.origin}/?invite=${encodeURIComponent(initialInviteCode)}`
+              : window.location.origin
+            : undefined;
+
         const { data, error: signUpErr } = await supabase.auth.signUp({
           email: email.trim(),
           password,
+          options: redirectBase ? { emailRedirectTo: redirectBase } : undefined,
         });
         if (signUpErr) throw signUpErr;
+        if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+          setError('Este correo ya está registrado. Cambia a "Iniciar sesión".');
+          return;
+        }
         if (!data.session) {
           setInfoMsg(
             '¡Cuenta creada! Revisa tu correo para confirmar tu email y luego inicia sesión.'
@@ -93,7 +128,8 @@ export function AuthOnboarding({
         if (signInErr) throw signInErr;
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error de autenticación.');
+      const msg = err instanceof Error ? err.message : 'Error de autenticación.';
+      setError(formatAuthError(msg));
     } finally {
       setLoading(false);
     }
@@ -118,7 +154,8 @@ export function AuthOnboarding({
       if (rpcErr) throw rpcErr;
       await onSupabaseSpaceReady();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'No se pudo crear el espacio compartido.');
+      const msg = err instanceof Error ? err.message : 'No se pudo crear el espacio compartido.';
+      setError(formatAuthError(msg));
     } finally {
       setLoading(false);
     }
@@ -145,9 +182,20 @@ export function AuthOnboarding({
         p_accent_color: catInfo.accent,
       });
       if (rpcErr) throw rpcErr;
+      if (typeof window !== 'undefined') {
+        try {
+          window.sessionStorage.removeItem('tuki_pending_invite');
+          if (window.location.search.includes('invite=')) {
+            window.history.replaceState({}, '', window.location.pathname);
+          }
+        } catch {
+          // Ignore storage/history errors
+        }
+      }
       await onSupabaseSpaceReady();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Código no válido o espacio lleno.');
+      const msg = err instanceof Error ? err.message : 'Código no válido o espacio lleno.';
+      setError(formatAuthError(msg));
     } finally {
       setLoading(false);
     }

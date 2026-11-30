@@ -26,8 +26,8 @@ export const metadata: Metadata = {
     title: 'TUKI-TUKI',
   },
   icons: {
-    icon: '/images/icon-cat.jpg',
-    apple: '/images/icon-cat.jpg',
+    icon: '/icons/icon-192.png',
+    apple: '/icons/apple-touch-icon.png',
   },
 };
 
@@ -35,7 +35,6 @@ export const viewport: Viewport = {
   themeColor: '#FF5C8A',
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({

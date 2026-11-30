@@ -118,86 +118,132 @@ export function CoupleApp() {
   }, []);
 
   // Load Supabase couple workspace for logged-in user
-  const loadSupabaseWorkspace = useCallback(async (uid: string) => {
-    const supabase = getSupabaseClient();
-    if (!supabase) return;
+  const loadSupabaseWorkspace = useCallback(
+    async (uid: string) => {
+      const supabase = getSupabaseClient();
+      if (!supabase) return;
 
-    const { data: membershipRows } = await supabase
-      .from('couple_members')
-      .select('couple_id, role, joined_at')
-      .eq('user_id', uid)
-      .order('joined_at', { ascending: false })
-      .limit(1);
-
-    if (!membershipRows || membershipRows.length === 0) {
-      setCouple(null);
-      setMembers([]);
-      setTransactions([]);
-      setActivities([]);
-      return;
-    }
-
-    const coupleId = membershipRows[0].couple_id as string;
-
-    const [coupleRes, membersRes, txRes, actRes] = await Promise.all([
-      supabase.from('couples').select('*').eq('id', coupleId).single(),
-      supabase
+      const { data: membershipRows, error: membershipErr } = await supabase
         .from('couple_members')
-        .select('user_id, role, joined_at, profiles(id, display_name, cat_avatar, accent_color)')
-        .eq('couple_id', coupleId),
-      supabase
-        .from('transactions')
-        .select('*')
-        .eq('couple_id', coupleId)
-        .order('occurred_at', { ascending: false })
-        .order('created_at', { ascending: false }),
-      supabase
-        .from('activity_logs')
-        .select('*')
-        .eq('couple_id', coupleId)
-        .order('created_at', { ascending: false })
-        .limit(60),
-    ]);
+        .select('couple_id, role, joined_at')
+        .eq('user_id', uid)
+        .order('joined_at', { ascending: false })
+        .limit(1);
 
-    if (coupleRes.data) {
-      setCouple(coupleRes.data as CoupleSpace);
-    }
+      if (membershipErr) {
+        pushToast({
+          title: 'Error conectando con Supabase',
+          subtitle: membershipErr.message.includes('does not exist')
+            ? 'Ejecuta supabase/schema.sql en el SQL Editor de Supabase.'
+            : membershipErr.message,
+          tone: 'coral',
+        });
+        return;
+      }
 
-    if (membersRes.data) {
-      const mapped: CoupleMember[] = membersRes.data.map((row: Record<string, unknown>) => {
-        const prof = (row.profiles as Record<string, unknown> | null) ?? {};
+      if (!membershipRows || membershipRows.length === 0) {
+        setCouple(null);
+        setMembers([]);
+        setTransactions([]);
+        setActivities([]);
+        return;
+      }
+
+      const coupleId = membershipRows[0].couple_id as string;
+
+      const [coupleRes, membersRes, txRes, actRes] = await Promise.all([
+        supabase.from('couples').select('*').eq('id', coupleId).single(),
+        supabase
+          .from('couple_members')
+          .select('user_id, role, joined_at')
+          .eq('couple_id', coupleId)
+          .order('joined_at', { ascending: true }),
+        supabase
+          .from('transactions')
+          .select('*')
+          .eq('couple_id', coupleId)
+          .order('occurred_at', { ascending: false })
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('activity_logs')
+          .select('*')
+          .eq('couple_id', coupleId)
+          .order('created_at', { ascending: false })
+          .limit(60),
+      ]);
+
+      if (coupleRes.error || membersRes.error) {
+        pushToast({
+          title: 'No se pudo cargar tu nidito',
+          subtitle: coupleRes.error?.message || membersRes.error?.message,
+          tone: 'coral',
+        });
+        return;
+      }
+
+      if (coupleRes.data) {
+        setCouple(coupleRes.data as CoupleSpace);
+      }
+
+      const memberRows = membersRes.data ?? [];
+      const userIds = memberRows.map((r) => String(r.user_id));
+
+      const profileMap = new Map<
+        string,
+        { display_name: string; cat_avatar: CatAvatarId; accent_color: string }
+      >();
+
+      if (userIds.length > 0) {
+        const { data: profileRows } = await supabase
+          .from('profiles')
+          .select('id, display_name, cat_avatar, accent_color')
+          .in('id', userIds);
+
+        for (const p of profileRows ?? []) {
+          profileMap.set(String(p.id), {
+            display_name: String(p.display_name || 'Michi'),
+            cat_avatar: (p.cat_avatar as CatAvatarId) || 'naranja',
+            accent_color: String(p.accent_color || '#FF8A3D'),
+          });
+        }
+      }
+
+      const mappedMembers: CoupleMember[] = memberRows.map((row) => {
+        const id = String(row.user_id);
+        const prof = profileMap.get(id);
         return {
-          id: String(row.user_id),
-          display_name: String(prof.display_name || 'Michi'),
-          cat_avatar: (prof.cat_avatar as CatAvatarId) || 'naranja',
-          accent_color: String(prof.accent_color || '#FF8A3D'),
+          id,
+          display_name: prof?.display_name ?? 'Michi',
+          cat_avatar: prof?.cat_avatar ?? 'naranja',
+          accent_color: prof?.accent_color ?? '#FF8A3D',
           role: (row.role as 'owner' | 'partner') || 'partner',
           joined_at: String(row.joined_at || new Date().toISOString()),
         };
       });
-      setMembers(mapped);
-    }
 
-    setActiveMemberId(uid);
+      setMembers(mappedMembers);
+      setActiveMemberId(uid);
 
-    if (txRes.data) {
-      setTransactions(
-        txRes.data.map((t: Record<string, unknown>) => ({
-          ...(t as unknown as Transaction),
-          amount: Number(t.amount),
-        }))
-      );
-    }
+      if (txRes.data) {
+        setTransactions(
+          txRes.data.map((t: Record<string, unknown>) => ({
+            ...(t as unknown as Transaction),
+            amount: Number(t.amount),
+          }))
+        );
+      }
 
-    if (actRes.data) {
-      setActivities(
-        actRes.data.map((a: Record<string, unknown>) => ({
-          ...(a as unknown as ActivityLog),
-          tx_amount: a.tx_amount != null ? Number(a.tx_amount) : null,
-        }))
-      );
-    }
-  }, []);
+      if (actRes.data) {
+        setActivities(
+          actRes.data.map((a: Record<string, unknown>) => ({
+            ...(a as unknown as ActivityLog),
+            tx_amount: a.tx_amount != null ? Number(a.tx_amount) : null,
+          }))
+        );
+      }
+    },
+    [pushToast]
+  );
 
   // Boot effect: check Supabase session or existing Demo state
   useEffect(() => {
@@ -206,9 +252,19 @@ export function CoupleApp() {
     async function init() {
       if (typeof window !== 'undefined') {
         const params = new URLSearchParams(window.location.search);
-        const code = params.get('invite');
-        if (code && mounted) {
-          setInitialInviteCode(code.trim().toUpperCase());
+        const urlCode = params.get('invite')?.trim().toUpperCase() || '';
+        let resolvedCode = urlCode;
+        try {
+          if (urlCode) {
+            window.sessionStorage.setItem('tuki_pending_invite', urlCode);
+          } else {
+            resolvedCode = window.sessionStorage.getItem('tuki_pending_invite') || '';
+          }
+        } catch {
+          // Ignore storage restrictions
+        }
+        if (resolvedCode && mounted) {
+          setInitialInviteCode(resolvedCode);
         }
       }
 
@@ -296,6 +352,9 @@ export function CoupleApp() {
           });
 
           if (log.actor_id !== activeMemberRef.current) {
+            // Also refresh workspace so deletes/edits/joins always sync even if replica identity wasn't set
+            loadSupabaseWorkspace(authUserId);
+
             const tone =
               log.action === 'deleted'
                 ? 'coral'
@@ -319,6 +378,13 @@ export function CoupleApp() {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'couple_members', filter: `couple_id=eq.${coupleId}` },
+        () => {
+          loadSupabaseWorkspace(authUserId);
+        }
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'profiles' },
         () => {
           loadSupabaseWorkspace(authUserId);
         }
@@ -564,6 +630,13 @@ export function CoupleApp() {
         tx_category: values.category,
         message: `${currentMember.display_name} editó el ${actionWord}: ${values.title}`,
       });
+
+      pushToast({
+        title: 'Movimiento actualizado',
+        subtitle: `${values.title} · ${formatMoney(values.amount, couple.currency_code)}`,
+        cat: currentMember.cat_avatar,
+        tone: 'yellow',
+      });
     } else {
       const { error } = await supabase.from('transactions').insert({
         couple_id: couple.id,
@@ -590,6 +663,13 @@ export function CoupleApp() {
         tx_amount: values.amount,
         tx_category: values.category,
         message: `${currentMember.display_name} añadió un ${actionWord}: ${values.title}`,
+      });
+
+      pushToast({
+        title: `Añadiste un ${actionWord}`,
+        subtitle: `${values.title} · ${formatMoney(values.amount, couple.currency_code)}`,
+        cat: currentMember.cat_avatar,
+        tone: values.type === 'income' ? 'mint' : 'pink',
       });
     }
 
@@ -655,6 +735,13 @@ export function CoupleApp() {
       tx_amount: tx.amount,
       tx_category: tx.category,
       message,
+    });
+
+    pushToast({
+      title: `Eliminaste el ${actionWord}`,
+      subtitle: `${tx.title} · ${formatMoney(tx.amount, couple.currency_code)}`,
+      cat: currentMember.cat_avatar,
+      tone: 'coral',
     });
 
     await loadSupabaseWorkspace(authUserId);
@@ -745,6 +832,21 @@ export function CoupleApp() {
     if (coupleErr.error) throw new Error(coupleErr.error.message);
     if (profErr.error) throw new Error(profErr.error.message);
 
+    // Keep user's display name and cat avatar synced on their existing transactions
+    if (
+      updates.displayName !== currentMember.display_name ||
+      updates.catAvatar !== currentMember.cat_avatar
+    ) {
+      await supabase
+        .from('transactions')
+        .update({
+          created_by_name: updates.displayName,
+          created_by_cat: updates.catAvatar,
+        })
+        .eq('couple_id', couple.id)
+        .eq('created_by', authUserId);
+    }
+
     if (currencyChanged) {
       await supabase.from('activity_logs').insert({
         couple_id: couple.id,
@@ -755,6 +857,13 @@ export function CoupleApp() {
         message: `${updates.displayName} cambió la moneda compartida a ${updates.currencyCode}`,
       });
     }
+
+    pushToast({
+      title: '¡Ajustes guardados!',
+      subtitle: `${updates.coupleName} (${updates.currencyCode})`,
+      cat: updates.catAvatar,
+      tone: 'mint',
+    });
 
     await loadSupabaseWorkspace(authUserId);
   };

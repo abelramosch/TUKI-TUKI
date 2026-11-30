@@ -92,6 +92,22 @@ as $$
   );
 $$;
 
+create or replace function public.shares_couple_with(p_other_user_id uuid)
+returns boolean
+language sql
+security definer
+stable
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.couple_members cm1
+    join public.couple_members cm2 on cm1.couple_id = cm2.couple_id
+    where cm1.user_id = auth.uid()
+      and cm2.user_id = p_other_user_id
+  );
+$$;
+
 -- ============================================================================
 -- Activar Row Level Security (RLS)
 -- ============================================================================
@@ -106,13 +122,7 @@ drop policy if exists "profiles_select" on public.profiles;
 create policy "profiles_select" on public.profiles
 for select using (
   id = auth.uid()
-  or exists (
-    select 1
-    from public.couple_members cm1
-    join public.couple_members cm2 on cm1.couple_id = cm2.couple_id
-    where cm1.user_id = auth.uid()
-      and cm2.user_id = profiles.id
-  )
+  or public.shares_couple_with(id)
 );
 
 drop policy if exists "profiles_insert" on public.profiles;
@@ -320,6 +330,10 @@ $$;
 -- ============================================================================
 -- Habilitar Supabase Realtime para actualizaciones al instante
 -- ============================================================================
+-- REPLICA IDENTITY FULL permite que los filtros de Realtime también reciban eventos DELETE
+alter table public.transactions replica identity full;
+alter table public.couple_members replica identity full;
+
 do $$
 begin
   if not exists (
@@ -348,5 +362,12 @@ begin
     where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'couples'
   ) then
     alter publication supabase_realtime add table public.couples;
+  end if;
+
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'profiles'
+  ) then
+    alter publication supabase_realtime add table public.profiles;
   end if;
 end $$;

@@ -302,5 +302,9 @@ export function saveDemoState(state: DemoState, broadcast = true): void {
 
 export function clearDemoState(): void {
   if (typeof window === 'undefined') return;
-  window.localStorage.removeItem(STORAGE_KEY);
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
 }

@@ -1,10 +1,18 @@
-const CACHE_NAME = 'tuki-tuki-v1';
+const CACHE_NAME = 'tuki-tuki-v2';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      cache.addAll(['/', '/manifest.json', '/images/icon-cat.jpg', '/images/hero-cats.jpg']).catch(() => {})
+      cache
+        .addAll([
+          '/manifest.json',
+          '/icons/icon-192.png',
+          '/icons/icon-512.png',
+          '/images/icon-cat.jpg',
+          '/images/hero-cats.jpg',
+        ])
+        .catch(() => {})
     )
   );
 });
@@ -23,15 +31,26 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never interfere with Next.js dev/HMR or dynamic API routes
+  if (url.pathname.startsWith('/_next/webpack-hmr')) return;
+
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response.ok && (url.pathname.startsWith('/images/') || url.pathname === '/manifest.json')) {
+        if (
+          response.ok &&
+          (url.pathname.startsWith('/images/') ||
+            url.pathname.startsWith('/icons/') ||
+            url.pathname === '/manifest.json')
+        ) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        return cached || Response.error();
+      })
   );
 });
