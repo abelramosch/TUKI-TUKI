@@ -175,3 +175,93 @@ export function todayISO(): string {
   const local = new Date(now.getTime() - offset * 60 * 1000);
   return local.toISOString().slice(0, 10);
 }
+
+export function currentMonthKey(): string {
+  return todayISO().slice(0, 7); // YYYY-MM
+}
+
+export function shiftMonthKey(monthKey: string, deltaMonths: number): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return currentMonthKey();
+  const d = new Date(y, m - 1 + deltaMonths, 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
+}
+
+export function formatMonthLabel(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return monthKey;
+  const d = new Date(y, m - 1, 1);
+  const label = new Intl.DateTimeFormat('es-ES', { month: 'long', year: 'numeric' }).format(d);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export function formatShortMonthLabel(monthKey: string): string {
+  const [y, m] = monthKey.split('-').map(Number);
+  if (!y || !m) return monthKey;
+  const d = new Date(y, m - 1, 1);
+  const label = new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(d).replace('.', '');
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export const REACTION_EMOJIS = ['❤️', '🐾', '🙀', '🎉'] as const;
+
+export const GOAL_EMOJIS = ['✈️', '🏠', '🐷', '🚗', '💍', '🌴', '🎓', '🐱'] as const;
+
+export const GOAL_COLORS = ['#FF5C8A', '#18C59B', '#FF8A3D', '#38B6FF', '#9B6BFF', '#F59F00'] as const;
+
+export function downloadTransactionsCsv(
+  rows: Array<{
+    occurred_at: string;
+    type: string;
+    title: string;
+    category: string;
+    amount: number;
+    created_by_name: string;
+    notes?: string | null;
+  }>,
+  currencyCode: string,
+  filename: string
+): void {
+  const escapeCsv = (val: string | number | null | undefined) => {
+    const str = String(val ?? '');
+    if (/[",\n\r;]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  };
+
+  const headers = ['Fecha', 'Tipo', 'Concepto', 'Categoría', 'Monto', 'Moneda', 'Registrado por', 'Nota'];
+  const lines = [
+    headers.map(escapeCsv).join(','),
+    ...rows.map((tx) =>
+      [
+        tx.occurred_at,
+        tx.type === 'income' ? 'Ingreso' : 'Gasto',
+        tx.title,
+        getCategoryOption(tx.category).label,
+        tx.type === 'income' ? tx.amount.toFixed(2) : (-tx.amount).toFixed(2),
+        currencyCode,
+        tx.created_by_name,
+        tx.notes ?? '',
+      ]
+        .map(escapeCsv)
+        .join(',')
+    ),
+  ];
+
+  // UTF-8 BOM so Excel opens Spanish accents cleanly
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {
+    type: 'text/csv;charset=utf-8;',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.setAttribute('download', filename);
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+

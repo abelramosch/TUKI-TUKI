@@ -1568,13 +1568,628 @@ button {
 }
 
 /* ============================================================================
+   v2: Month Picker, Partner Split Bar, Main Tabs & Reactions
+   ============================================================================ */
+.period-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: var(--border);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 8px 12px;
+}
+
+.month-stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.month-arrow-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border-width: 2.5px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.month-label-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 15px;
+  border-radius: var(--radius-pill);
+  border: 2.5px solid var(--ink);
+  background: var(--cream);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  transition: transform 0.14s var(--ease-bounce), background-color 0.14s ease;
+}
+
+.month-label-btn.active {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.month-label-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* Partner Monthly Spend & Split Meter (Point 2) */
+.partner-spend-val {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--pink-deep);
+  line-height: 1.1;
+}
+
+.split-meter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.split-meter-track {
+  display: flex;
+  height: 14px;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  background: var(--cream);
+}
+
+.split-meter-left,
+.split-meter-right {
+  height: 100%;
+  transition: width 0.35s var(--ease-bounce);
+}
+
+.split-meter-left {
+  border-right: 2px solid var(--ink);
+}
+
+.split-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+/* Main Section Tabs */
+.main-section-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.section-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  border: var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 0.96rem;
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.15s var(--ease-bounce), background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.section-tab-btn:hover {
+  transform: translateY(-2px);
+  background: var(--cream);
+}
+
+.section-tab-btn.active {
+  background: var(--yellow);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 var(--ink);
+}
+
+.tab-mini-count {
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.tab-mini-alert {
+  background: var(--pink);
+  color: #ffffff;
+}
+
+.panel-subtitle {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+
+/* Stacked Transaction Row + Quick Reactions (Point 6) */
+.tx-item-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.tx-item-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tx-reactions-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 2px dashed rgba(43, 20, 53, 0.16);
+}
+
+.reaction-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  border: 2px solid rgba(43, 20, 53, 0.25);
+  background: rgba(255, 255, 255, 0.75);
+  font-size: 0.85rem;
+  font-weight: 800;
+  transition: transform 0.14s var(--ease-bounce), background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.reaction-pill:hover {
+  transform: scale(1.08);
+  border-color: var(--ink);
+  background: #ffffff;
+}
+
+.reaction-pill.has-count {
+  border-color: var(--ink);
+  background: #ffffff;
+}
+
+.reaction-pill.mine {
+  background: var(--pink-soft);
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.reaction-count {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* ============================================================================
+   v2: Goals (Alcancías Michi) & Recurring Bills (Points 3 & 5)
+   ============================================================================ */
+.inline-form-box {
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.emoji-picker-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.mini-pill-pick {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 2.5px solid var(--ink);
+  background: #ffffff;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.14s var(--ease-bounce);
+}
+
+.mini-pill-pick.selected {
+  background: var(--yellow);
+  box-shadow: 0 3px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+.color-swatch-pick {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  transition: transform 0.14s var(--ease-bounce);
+}
+
+.color-swatch-pick.selected {
+  transform: scale(1.18);
+  box-shadow: 0 0 0 3px #ffffff, 0 0 0 5.5px var(--ink);
+}
+
+.goals-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.goal-card {
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+  padding: 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.goal-card.goal-done {
+  background: var(--mint-soft);
+}
+
+.goal-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.goal-title-group {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+}
+
+.goal-numbers {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.goal-progress-track {
+  height: 16px;
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.goal-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.45s var(--ease-bounce);
+}
+
+.goal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.goal-remaining {
+  font-size: 0.83rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.fund-inline-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fund-input {
+  width: 96px;
+  padding: 6px 10px;
+  font-size: 0.92rem;
+}
+
+.bill-paid-row {
+  background: var(--mint-soft);
+}
+
+.paid-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: var(--mint);
+  color: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+/* ============================================================================
+   v2: Reactive Budgets (Point 4)
+   ============================================================================ */
+.budgets-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.budget-hero-banner {
+  padding: 18px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.budget-hero-banner.tone-mint {
+  background: var(--mint-soft);
+}
+.budget-hero-banner.tone-yellow {
+  background: var(--yellow-soft);
+}
+.budget-hero-banner.tone-coral {
+  background: var(--danger-soft);
+}
+
+.budget-form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.budget-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.budget-item-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.budget-item-card.budget-ok {
+  background: #ffffff;
+}
+.budget-item-card.budget-warn {
+  background: var(--yellow-soft);
+}
+.budget-item-card.budget-over {
+  background: var(--danger-soft);
+}
+
+.budget-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.budget-status-text {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+/* ============================================================================
+   v2: Analytics Charts & CSV Export (Point 7)
+   ============================================================================ */
+.analytics-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.export-banner {
+  padding: 18px 20px;
+  background: var(--yellow-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.export-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.donut-wrapper {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 20px;
+  align-items: center;
+}
+
+.donut-svg-box {
+  position: relative;
+  width: 210px;
+  height: 210px;
+  margin: 0 auto;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.donut-center-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  padding: 0 28px;
+}
+
+.donut-center-val {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.donut-center-sub {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: var(--cream);
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-align: left;
+  transition: transform 0.12s ease, border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.legend-row:hover,
+.legend-row.active {
+  border-color: var(--ink);
+  background: var(--yellow-soft);
+  transform: translateX(3px);
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  flex-shrink: 0;
+}
+
+.legend-name {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.legend-amt {
+  font-family: var(--font-display), sans-serif;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+
+/* 6-Month Bar Chart */
+.bar-chart-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+  height: 220px;
+  align-items: end;
+  padding: 14px 8px 6px;
+  background: var(--cream);
+  border: 2.5px solid var(--ink);
+  border-radius: 20px;
+}
+
+.bar-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  justify-content: flex-end;
+  padding: 4px 2px;
+  border-radius: 12px;
+}
+
+.bar-col.selected {
+  background: var(--yellow-soft);
+  outline: 2px solid var(--ink);
+}
+
+.bar-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 162px;
+  width: 100%;
+  justify-content: center;
+}
+
+.bar-pill {
+  width: 14px;
+  border-radius: 8px 8px 4px 4px;
+  border: 2px solid var(--ink);
+  transition: height 0.4s var(--ease-bounce);
+}
+
+.bar-pill-income {
+  background: var(--mint);
+}
+
+.bar-pill-expense {
+  background: var(--pink);
+}
+
+.bar-label {
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* ============================================================================
    Responsive Breakpoints
    ============================================================================ */
 @media (max-width: 960px) {
   .onboarding-grid,
   .balance-section,
-  .workspace-grid {
+  .workspace-grid,
+  .budget-cards-grid,
+  .donut-wrapper {
     grid-template-columns: 1fr;
+  }
+
+  .main-section-tabs {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .mobile-view-tabs {
@@ -1615,9 +2230,20 @@ button {
     grid-template-columns: repeat(2, 1fr);
   }
 
+  .section-tab-btn {
+    padding: 10px 10px;
+    font-size: 0.88rem;
+  }
+
+  .budget-form-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
   .toast-stack {
     right: 12px;
     bottom: 84px;
     width: calc(100% - 24px);
   }
 }
+

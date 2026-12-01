@@ -2,12 +2,12 @@
 
 import React from 'react';
 import { getCatOption } from '@/lib/constants';
-import type { CatAvatarId } from '@/lib/types';
+import type { CatAvatarId, CatMood } from '@/lib/types';
 
 interface CatAvatarProps {
   catId: CatAvatarId | string;
   size?: number;
-  mood?: 'happy' | 'wink' | 'love';
+  mood?: CatMood;
   className?: string;
 }
 
@@ -85,7 +85,7 @@ export function CatAvatar({ catId, size = 48, mood = 'happy', className = '' }: 
       <ellipse cx="29" cy="63" rx="6.5" ry="4" fill="#FF6B9A" opacity="0.72" />
       <ellipse cx="71" cy="63" rx="6.5" ry="4" fill="#FF6B9A" opacity="0.72" />
 
-      {/* Eyes */}
+      {/* Eyes by mood */}
       {mood === 'love' ? (
         <>
           <path
@@ -109,6 +109,36 @@ export function CatAvatar({ catId, size = 48, mood = 'happy', className = '' }: 
             fill="none"
           />
         </>
+      ) : mood === 'alert' ? (
+        <>
+          {/* Worried eyes + cute blue sweat drop */}
+          <path d="M31 46 L42 49" stroke={ink} strokeWidth="3.2" strokeLinecap="round" />
+          <path d="M69 46 L58 49" stroke={ink} strokeWidth="3.2" strokeLinecap="round" />
+          <circle cx="37" cy="55" r="5" fill={ink} />
+          <circle cx="35.5" cy="53.4" r="1.8" fill="#FFFFFF" />
+          <circle cx="63" cy="55" r="5" fill={ink} />
+          <circle cx="61.5" cy="53.4" r="1.8" fill="#FFFFFF" />
+          <path
+            d="M78 39 C78 39, 84 47, 81 51 C79.5 53, 76.5 53, 75 51 C72 47, 78 39, 78 39 Z"
+            fill="#38B6FF"
+            stroke={ink}
+            strokeWidth="2.4"
+          />
+        </>
+      ) : mood === 'panic' ? (
+        <>
+          {/* Dramatic wide shocked cartoon eyes! */}
+          <circle cx="37" cy="53" r="7.5" fill="#FFFFFF" stroke={ink} strokeWidth="3.2" />
+          <circle cx="37" cy="53" r="2.8" fill={ink} />
+          <circle cx="63" cy="53" r="7.5" fill="#FFFFFF" stroke={ink} strokeWidth="3.2" />
+          <circle cx="63" cy="53" r="2.8" fill={ink} />
+          <path
+            d="M80 35 C80 35, 86 43, 83 47 C81.5 49, 78.5 49, 77 47 C74 43, 80 35, 80 35 Z"
+            fill="#38B6FF"
+            stroke={ink}
+            strokeWidth="2.2"
+          />
+        </>
       ) : (
         <>
           <circle cx="37" cy="54" r="5" fill={ink} />
@@ -118,16 +148,28 @@ export function CatAvatar({ catId, size = 48, mood = 'happy', className = '' }: 
         </>
       )}
 
-      {/* Cute heart nose & smile */}
+      {/* Nose & Mouth */}
       <path d="M47 60 L53 60 L50 64 Z" fill="#FF5C8A" stroke={ink} strokeWidth="2.2" strokeLinejoin="round" />
-      <path
-        d="M42 66 Q46 71 50 65 Q54 71 58 66"
-        stroke={ink}
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill="none"
-      />
+      {mood === 'panic' ? (
+        <ellipse cx="50" cy="71" rx="6.5" ry="5.5" fill="#FF5C8A" stroke={ink} strokeWidth="3.2" />
+      ) : mood === 'alert' ? (
+        <path
+          d="M42 70 Q46 66 50 70 Q54 66 58 70"
+          stroke={ink}
+          strokeWidth="3.4"
+          strokeLinecap="round"
+          fill="none"
+        />
+      ) : (
+        <path
+          d="M42 66 Q46 71 50 65 Q54 71 58 66"
+          stroke={ink}
+          strokeWidth="3.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+      )}
 
       {/* Whiskers */}
       <path d="M14 56 L24 58" stroke={ink} strokeWidth="3.2" strokeLinecap="round" />

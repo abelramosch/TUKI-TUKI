@@ -1,5 +1,7 @@
 export type CatAvatarId = 'naranja' | 'calico' | 'menta' | 'lila' | 'cielo' | 'limon';
 
+export type CatMood = 'happy' | 'wink' | 'love' | 'alert' | 'panic';
+
 export type CurrencyCode =
   | 'USD'
   | 'MXN'
@@ -14,13 +16,21 @@ export type CurrencyCode =
 
 export type TransactionType = 'income' | 'expense';
 
+export type ReactionEmoji = '❤️' | '🐾' | '🙀' | '🎉';
+
 export type ActivityAction =
   | 'added'
   | 'updated'
   | 'deleted'
   | 'joined'
   | 'created_space'
-  | 'updated_currency';
+  | 'updated_currency'
+  | 'goal_added'
+  | 'goal_funded'
+  | 'goal_deleted'
+  | 'budget_set'
+  | 'fixed_paid'
+  | 'reacted';
 
 export interface Profile {
   id: string;
@@ -57,6 +67,51 @@ export interface Transaction {
   occurred_at: string; // YYYY-MM-DD
   created_at: string;
   updated_at?: string;
+}
+
+export interface SavingsGoal {
+  id: string;
+  couple_id: string;
+  title: string;
+  emoji: string;
+  target_amount: number;
+  current_amount: number;
+  color: string;
+  created_by: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface CategoryBudget {
+  id: string;
+  couple_id: string;
+  category: string;
+  monthly_limit: number;
+  updated_by?: string | null;
+  updated_at?: string;
+}
+
+export interface RecurringExpense {
+  id: string;
+  couple_id: string;
+  title: string;
+  amount: number;
+  category: string;
+  due_day: number;
+  last_paid_month?: string | null; // YYYY-MM
+  created_by: string;
+  created_at: string;
+}
+
+export interface TransactionReaction {
+  id: string;
+  couple_id: string;
+  transaction_id: string;
+  user_id: string;
+  user_name: string;
+  user_cat: CatAvatarId;
+  emoji: ReactionEmoji;
+  created_at: string;
 }
 
 export interface ActivityLog {
