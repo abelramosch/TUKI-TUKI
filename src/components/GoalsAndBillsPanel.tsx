@@ -25,8 +25,10 @@ import type { CurrencyCode, RecurringExpense, SavingsGoal } from '@/lib/types';
 interface GoalsAndBillsPanelProps {
   currencyCode: CurrencyCode;
   activeMonthKey: string; // YYYY-MM (used to mark fixed bills paid for that month)
+  monthlySurplus: number;
   goals: SavingsGoal[];
   recurringExpenses: RecurringExpense[];
+  onOpenMonthEndTransfer: () => void;
   onCreateGoal: (input: {
     title: string;
     emoji: string;
@@ -49,8 +51,10 @@ interface GoalsAndBillsPanelProps {
 export function GoalsAndBillsPanel({
   currencyCode,
   activeMonthKey,
+  monthlySurplus,
   goals,
   recurringExpenses,
+  onOpenMonthEndTransfer,
   onCreateGoal,
   onContributeGoal,
   onDeleteGoal,
@@ -153,12 +157,12 @@ export function GoalsAndBillsPanel({
 
   return (
     <section className="workspace-grid">
-      {/* LEFT: Alcancías Michi (Metas de ahorro en pareja) */}
+      {/* LEFT: Alcancías de Ahorro (Metas de ahorro en pareja) */}
       <div className="cartoon-card panel-card">
         <div className="panel-header">
           <div className="panel-title-wrap">
             <PiggyBank size={22} color="#FF5C8A" />
-            <h2 className="panel-title">Alcancías Michi</h2>
+            <h2 className="panel-title">Alcancías de Ahorro</h2>
             <span className="count-pill">{goals.length}</span>
           </div>
           <button
@@ -175,6 +179,28 @@ export function GoalsAndBillsPanel({
           Ahorren juntos para sus sueños. Total acumulado:{' '}
           <strong>{formatMoney(totalSaved, currencyCode)}</strong>
         </p>
+
+        {monthlySurplus > 0 && (
+          <div className="surplus-inline-cta">
+            <div>
+              <div style={{ fontWeight: 800, fontSize: '0.88rem' }}>
+                🪙 Saldo disponible en {formatMonthLabel(activeMonthKey)}:{' '}
+                <strong>{formatMoney(monthlySurplus, currencyCode)}</strong>
+              </div>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--ink-soft)' }}>
+                ¿Quieren guardar una parte o todo en el tarro de ahorros?
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-mint btn-sm"
+              onClick={onOpenMonthEndTransfer}
+            >
+              <Coins size={15} />
+              Transferir saldo
+            </button>
+          </div>
+        )}
 
         {showGoalForm && (
           <form className="inline-form-box" onSubmit={handleAddGoal}>

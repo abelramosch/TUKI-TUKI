@@ -1,6 +1,36 @@
-export type CatAvatarId = 'naranja' | 'calico' | 'menta' | 'lila' | 'cielo' | 'limon';
+export type CatAvatarId =
+  | 'naranja'
+  | 'calico'
+  | 'menta'
+  | 'lila'
+  | 'cielo'
+  | 'limon'
+  | 'perro_shiba'
+  | 'perro_dalmata'
+  | 'perro_corgi'
+  | 'perro_husky'
+  | 'perro_pug'
+  | 'perro_fresa';
+
+export type PetSpecies = 'cat' | 'dog';
 
 export type CatMood = 'happy' | 'wink' | 'love' | 'alert' | 'panic';
+
+export type BackgroundPresetId =
+  | 'crema_dulce'
+  | 'cielo_algodon'
+  | 'menta_fresca'
+  | 'durazno_pop'
+  | 'lavanda_cute'
+  | 'huellitas_pop'
+  | 'noche_estelar'
+  | 'custom';
+
+export interface BackgroundPreference {
+  presetId: BackgroundPresetId;
+  customImageDataUrl?: string | null;
+  overlayOpacity: number; // 0 to 0.65 soft readability veil over custom photos
+}
 
 export type CurrencyCode =
   | 'USD'

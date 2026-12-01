@@ -1,4 +1,10 @@
-import type { CatAvatarId, CurrencyCode, TransactionType } from './types';
+import type {
+  BackgroundPresetId,
+  CatAvatarId,
+  CurrencyCode,
+  PetSpecies,
+  TransactionType,
+} from './types';
 
 export interface CurrencyOption {
   code: CurrencyCode;
@@ -23,7 +29,9 @@ export const CURRENCIES: CurrencyOption[] = [
 
 export interface CatAvatarOption {
   id: CatAvatarId;
+  species: PetSpecies;
   label: string;
+  shortName: string;
   accent: string;
   bgTint: string;
   furPrimary: string;
@@ -32,9 +40,12 @@ export interface CatAvatarOption {
 }
 
 export const CAT_AVATARS: CatAvatarOption[] = [
+  // Gatos
   {
     id: 'naranja',
-    label: 'Mishi Naranja',
+    species: 'cat',
+    label: 'Gato Naranja',
+    shortName: 'Naranja',
     accent: '#FF8A3D',
     bgTint: '#FFE8D1',
     furPrimary: '#FFA23A',
@@ -43,7 +54,9 @@ export const CAT_AVATARS: CatAvatarOption[] = [
   },
   {
     id: 'calico',
-    label: 'Nube Cálico',
+    species: 'cat',
+    label: 'Gato Cálico',
+    shortName: 'Cálico',
     accent: '#FF5C8A',
     bgTint: '#FFE0EC',
     furPrimary: '#FFF7F0',
@@ -52,7 +65,9 @@ export const CAT_AVATARS: CatAvatarOption[] = [
   },
   {
     id: 'menta',
-    label: 'Tuki Menta',
+    species: 'cat',
+    label: 'Gato Menta',
+    shortName: 'Menta',
     accent: '#18C59B',
     bgTint: '#D6FAF0',
     furPrimary: '#63E6BE',
@@ -61,7 +76,9 @@ export const CAT_AVATARS: CatAvatarOption[] = [
   },
   {
     id: 'lila',
-    label: 'Bola Berry',
+    species: 'cat',
+    label: 'Gato Berry',
+    shortName: 'Berry',
     accent: '#9B6BFF',
     bgTint: '#ECE2FF',
     furPrimary: '#C09BFF',
@@ -70,7 +87,9 @@ export const CAT_AVATARS: CatAvatarOption[] = [
   },
   {
     id: 'cielo',
-    label: 'Mochi Cielo',
+    species: 'cat',
+    label: 'Gato Cielo',
+    shortName: 'Cielo',
     accent: '#38B6FF',
     bgTint: '#DAF2FF',
     furPrimary: '#7DD3FC',
@@ -79,12 +98,189 @@ export const CAT_AVATARS: CatAvatarOption[] = [
   },
   {
     id: 'limon',
-    label: 'Sol Limón',
+    species: 'cat',
+    label: 'Gato Limón',
+    shortName: 'Limón',
     accent: '#F59F00',
     bgTint: '#FFF2C2',
     furPrimary: '#FFD43B',
     furSecondary: '#F08C00',
     earInner: '#FF8FAB',
+  },
+
+  // Perros
+  {
+    id: 'perro_shiba',
+    species: 'dog',
+    label: 'Shiba Sol',
+    shortName: 'Shiba',
+    accent: '#FF8A3D',
+    bgTint: '#FFEED4',
+    furPrimary: '#F7A145',
+    furSecondary: '#FFF4E4',
+    earInner: '#FFB3C1',
+  },
+  {
+    id: 'perro_dalmata',
+    species: 'dog',
+    label: 'Perrito Manchas',
+    shortName: 'Manchas',
+    accent: '#FF5C8A',
+    bgTint: '#FFE3EE',
+    furPrimary: '#FFFFFF',
+    furSecondary: '#2B1435',
+    earInner: '#FFA6C1',
+  },
+  {
+    id: 'perro_corgi',
+    species: 'dog',
+    label: 'Corgi Canela',
+    shortName: 'Corgi',
+    accent: '#F59F00',
+    bgTint: '#FFF1C7',
+    furPrimary: '#F4A261',
+    furSecondary: '#FFF8EC',
+    earInner: '#FF9EB5',
+  },
+  {
+    id: 'perro_husky',
+    species: 'dog',
+    label: 'Husky Nieve',
+    shortName: 'Husky',
+    accent: '#38B6FF',
+    bgTint: '#DCF3FF',
+    furPrimary: '#86BBD8',
+    furSecondary: '#FFFFFF',
+    earInner: '#FFB5C8',
+  },
+  {
+    id: 'perro_pug',
+    species: 'dog',
+    label: 'Pug Moka',
+    shortName: 'Pug',
+    accent: '#9B6BFF',
+    bgTint: '#EFE6FF',
+    furPrimary: '#E9C496',
+    furSecondary: '#5A3E36',
+    earInner: '#D4A373',
+  },
+  {
+    id: 'perro_fresa',
+    species: 'dog',
+    label: 'Poodle Fresa',
+    shortName: 'Fresa',
+    accent: '#FF477E',
+    bgTint: '#FFE0EC',
+    furPrimary: '#FF9EBB',
+    furSecondary: '#FF5C8A',
+    earInner: '#FFE0EC',
+  },
+];
+
+export interface BackgroundThemeOption {
+  id: Exclude<BackgroundPresetId, 'custom'>;
+  label: string;
+  emoji: string;
+  bgColor: string;
+  bgImage: string;
+  bgSize?: string;
+  previewSwatch: string;
+}
+
+// Inline playful SVG paw-and-heart tile encoded as data URI (zero external requests)
+const PAW_PATTERN_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+    <g fill="#FF5C8A" opacity="0.14">
+      <circle cx="24" cy="24" r="6"/>
+      <circle cx="16" cy="14" r="3.2"/>
+      <circle cx="24" cy="11" r="3.2"/>
+      <circle cx="32" cy="14" r="3.2"/>
+    </g>
+    <g fill="#18C59B" opacity="0.16">
+      <circle cx="72" cy="68" r="6"/>
+      <circle cx="64" cy="58" r="3.2"/>
+      <circle cx="72" cy="55" r="3.2"/>
+      <circle cx="80" cy="58" r="3.2"/>
+    </g>
+    <path d="M72 22 C72 17, 79 17, 79 22 C79 26, 72 30, 72 30 C72 30, 65 26, 65 22 C65 17, 72 17, 72 22 Z" fill="#FFC93C" opacity="0.28"/>
+    <path d="M24 72 C24 68, 30 68, 30 72 C30 75, 24 79, 24 79 C24 79, 18 75, 18 72 C18 68, 24 68, 24 72 Z" fill="#38B6FF" opacity="0.22"/>
+  </svg>`
+);
+
+const STARS_PATTERN_SVG = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120">
+    <circle cx="18" cy="22" r="2.2" fill="#FFD43B" opacity="0.85"/>
+    <circle cx="92" cy="34" r="1.8" fill="#FF8FAB" opacity="0.8"/>
+    <circle cx="56" cy="84" r="2.5" fill="#63E6BE" opacity="0.75"/>
+    <circle cx="104" cy="96" r="1.6" fill="#FFFFFF" opacity="0.7"/>
+    <path d="M62 18 L64 24 L70 26 L64 28 L62 34 L60 28 L54 26 L60 24 Z" fill="#FFD43B" opacity="0.7"/>
+    <path d="M24 90 L25.5 94 L29.5 95.5 L25.5 97 L24 101 L22.5 97 L18.5 95.5 L22.5 94 Z" fill="#FFFFFF" opacity="0.55"/>
+  </svg>`
+);
+
+export const BACKGROUND_THEMES: BackgroundThemeOption[] = [
+  {
+    id: 'crema_dulce',
+    label: 'Crema Dulce',
+    emoji: '🧁',
+    bgColor: '#FFF8EB',
+    bgImage:
+      'radial-gradient(circle at 12% 10%, rgba(255, 92, 138, 0.14) 0%, transparent 32%), radial-gradient(circle at 90% 12%, rgba(255, 201, 60, 0.22) 0%, transparent 34%), radial-gradient(circle at 82% 85%, rgba(24, 197, 155, 0.14) 0%, transparent 36%), radial-gradient(circle at 14% 84%, rgba(56, 182, 255, 0.12) 0%, transparent 32%)',
+    previewSwatch: 'linear-gradient(135deg, #FFF8EB 0%, #FFE1EC 50%, #FFF2C2 100%)',
+  },
+  {
+    id: 'huellitas_pop',
+    label: 'Huellitas Pop',
+    emoji: '🐾',
+    bgColor: '#FFF7EC',
+    bgImage: `url("data:image/svg+xml,${PAW_PATTERN_SVG}")`,
+    bgSize: '96px 96px',
+    previewSwatch: 'linear-gradient(135deg, #FFF7EC 0%, #FFE0EB 55%, #D6FAF0 100%)',
+  },
+  {
+    id: 'cielo_algodon',
+    label: 'Cielo Algodón',
+    emoji: '☁️',
+    bgColor: '#EBF8FF',
+    bgImage:
+      'linear-gradient(160deg, #D6F1FF 0%, #FFF1F7 52%, #FFF7D6 100%)',
+    previewSwatch: 'linear-gradient(135deg, #8CD8FF 0%, #FFD6E8 55%, #FFF2B8 100%)',
+  },
+  {
+    id: 'menta_fresca',
+    label: 'Menta Fresca',
+    emoji: '🌿',
+    bgColor: '#E6FCF5',
+    bgImage:
+      'linear-gradient(145deg, #CCF9EB 0%, #FFFCE8 55%, #DDF4FF 100%)',
+    previewSwatch: 'linear-gradient(135deg, #63E6BE 0%, #FFF3B0 60%, #99E2FF 100%)',
+  },
+  {
+    id: 'durazno_pop',
+    label: 'Durazno Pop',
+    emoji: '🍑',
+    bgColor: '#FFF0E5',
+    bgImage:
+      'linear-gradient(145deg, #FFD8C2 0%, #FFE5EC 50%, #FFF3BF 100%)',
+    previewSwatch: 'linear-gradient(135deg, #FF9E7D 0%, #FFB8D0 55%, #FFE066 100%)',
+  },
+  {
+    id: 'lavanda_cute',
+    label: 'Lavanda Kawaii',
+    emoji: '🌸',
+    bgColor: '#F4EDFF',
+    bgImage:
+      'linear-gradient(150deg, #E7D6FF 0%, #FFE3F0 52%, #FFF6D6 100%)',
+    previewSwatch: 'linear-gradient(135deg, #C7A6FF 0%, #FFBDD8 55%, #FFE699 100%)',
+  },
+  {
+    id: 'noche_estelar',
+    label: 'Noche Estelar',
+    emoji: '🌙',
+    bgColor: '#25173D',
+    bgImage: `url("data:image/svg+xml,${STARS_PATTERN_SVG}"), linear-gradient(160deg, #25173D 0%, #3A225C 55%, #231942 100%)`,
+    bgSize: '120px 120px, cover',
+    previewSwatch: 'linear-gradient(135deg, #25173D 0%, #4C2A78 60%, #FF5C8A 100%)',
   },
 ];
 
@@ -106,7 +302,8 @@ export const CATEGORIES: CategoryOption[] = [
   { id: 'compras', label: 'Gustitos', type: 'expense', emoji: '🛍️', color: '#FF477E', bg: '#FFDCE7' },
   { id: 'entretenimiento', label: 'Cine y Planes', type: 'expense', emoji: '🎮', color: '#F59F00', bg: '#FFF1C2' },
   { id: 'salud', label: 'Salud', type: 'expense', emoji: '💊', color: '#18C59B', bg: '#D7FAF0' },
-  { id: 'mascotas', label: 'Michis', type: 'expense', emoji: '🐾', color: '#FF7849', bg: '#FFE5DA' },
+  { id: 'mascotas', label: 'Mascotas', type: 'expense', emoji: '🐾', color: '#FF7849', bg: '#FFE5DA' },
+  { id: 'ahorro_gasto', label: 'Ahorros', type: 'expense', emoji: '🐷', color: '#18C59B', bg: '#D6FAF0' },
   { id: 'otros_gasto', label: 'Otros gastos', type: 'expense', emoji: '✨', color: '#7D6B91', bg: '#EFEAF5' },
 
   // Ingresos
@@ -142,7 +339,8 @@ export function formatMoney(amount: number, currencyCode: string): string {
   const cur = getCurrencyOption(currencyCode);
   const abs = Math.abs(amount);
   const formatted = new Intl.NumberFormat(cur.locale, {
-    minimumFractionDigits: abs % 1 === 0 && abs >= 1000 && (cur.code === 'COP' || cur.code === 'CLP') ? 0 : 2,
+    minimumFractionDigits:
+      abs % 1 === 0 && abs >= 1000 && (cur.code === 'COP' || cur.code === 'CLP') ? 0 : 2,
     maximumFractionDigits: 2,
   }).format(abs);
   return `${amount < 0 ? '-' : ''}${cur.symbol}${formatted}`;
@@ -180,6 +378,12 @@ export function currentMonthKey(): string {
   return todayISO().slice(0, 7); // YYYY-MM
 }
 
+export function daysLeftInCurrentMonth(): number {
+  const now = new Date();
+  const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  return Math.max(0, lastDay - now.getDate());
+}
+
 export function shiftMonthKey(monthKey: string, deltaMonths: number): string {
   const [y, m] = monthKey.split('-').map(Number);
   if (!y || !m) return currentMonthKey();
@@ -207,7 +411,7 @@ export function formatShortMonthLabel(monthKey: string): string {
 
 export const REACTION_EMOJIS = ['❤️', '🐾', '🙀', '🎉'] as const;
 
-export const GOAL_EMOJIS = ['✈️', '🏠', '🐷', '🚗', '💍', '🌴', '🎓', '🐱'] as const;
+export const GOAL_EMOJIS = ['✈️', '🏠', '🐷', '🚗', '💍', '🌴', '🎓', '🐾'] as const;
 
 export const GOAL_COLORS = ['#FF5C8A', '#18C59B', '#FF8A3D', '#38B6FF', '#9B6BFF', '#F59F00'] as const;
 
@@ -264,4 +468,3 @@ export function downloadTransactionsCsv(
   document.body.removeChild(link);
   URL.revokeObjectURL(url);
 }
-

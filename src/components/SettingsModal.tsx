@@ -1,16 +1,17 @@
 'use client';
 
 import React, { useState } from 'react';
-import { X, Save, LogOut, RotateCcw, Sparkles } from 'lucide-react';
-import { CAT_AVATARS, CURRENCIES } from '@/lib/constants';
+import { X, Save, LogOut, RotateCcw, Sparkles, Palette } from 'lucide-react';
+import { CURRENCIES } from '@/lib/constants';
 import type { CatAvatarId, CoupleMember, CoupleSpace, CurrencyCode } from '@/lib/types';
-import { CatAvatar } from './CatAvatar';
+import { PetAvatarPicker } from './PetAvatarPicker';
 
 interface SettingsModalProps {
   couple: CoupleSpace;
   currentMember: CoupleMember;
   isDemoMode: boolean;
   onClose: () => void;
+  onOpenAppearance: () => void;
   onSave: (updates: {
     coupleName: string;
     currencyCode: CurrencyCode;
@@ -25,6 +26,7 @@ export function SettingsModal({
   currentMember,
   isDemoMode,
   onClose,
+  onOpenAppearance,
   onSave,
   onSignOut,
 }: SettingsModalProps) {
@@ -133,21 +135,21 @@ export function SettingsModal({
         </div>
 
         <div className="field">
-          <span className="field-label">Tu gatito</span>
-          <div className="cat-picker-grid">
-            {CAT_AVATARS.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                className={`cat-pick-btn ${catAvatar === cat.id ? 'selected' : ''}`}
-                onClick={() => setCatAvatar(cat.id)}
-              >
-                <CatAvatar catId={cat.id} size={42} mood={catAvatar === cat.id ? 'love' : 'happy'} />
-                <span className="cat-pick-name">{cat.label.split(' ')[0]}</span>
-              </button>
-            ))}
-          </div>
+          <span className="field-label">Tu avatar (gato o perro)</span>
+          <PetAvatarPicker value={catAvatar} onChange={setCatAvatar} selectedMood="love" size={42} />
         </div>
+
+        <button
+          type="button"
+          className="btn btn-yellow btn-block btn-sm"
+          onClick={() => {
+            onClose();
+            onOpenAppearance();
+          }}
+        >
+          <Palette size={17} />
+          Cambiar fondo / subir foto de galería
+        </button>
 
         {error && <div className="notice-box notice-error">{error}</div>}
 

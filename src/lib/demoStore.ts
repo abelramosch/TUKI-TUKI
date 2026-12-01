@@ -220,7 +220,7 @@ export function createInitialDemoState(options?: {
     {
       id: 'goal-demo-2',
       couple_id: coupleId,
-      title: 'Fondo Michi de emergencia',
+      title: 'Fondo de emergencia',
       emoji: '🐷',
       target_amount: 2000,
       current_amount: 920,

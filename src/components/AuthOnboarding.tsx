@@ -15,7 +15,7 @@ import {
 import { CAT_AVATARS, CURRENCIES } from '@/lib/constants';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import type { CatAvatarId, CurrencyCode } from '@/lib/types';
-import { CatAvatar } from './CatAvatar';
+import { PetAvatarPicker } from './PetAvatarPicker';
 
 interface AuthOnboardingProps {
   /** Present when Supabase is configured and the user is already authenticated, waiting to create/join a couple */
@@ -395,20 +395,8 @@ export function AuthOnboarding({
                 </div>
 
                 <div className="field">
-                  <span className="field-label">Elige tu gatito</span>
-                  <div className="cat-picker-grid">
-                    {CAT_AVATARS.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className={`cat-pick-btn ${myCat === cat.id ? 'selected' : ''}`}
-                        onClick={() => setMyCat(cat.id)}
-                      >
-                        <CatAvatar catId={cat.id} size={42} mood={myCat === cat.id ? 'love' : 'happy'} />
-                        <span className="cat-pick-name">{cat.label.split(' ')[0]}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <span className="field-label">Elige tu avatar (gato o perro)</span>
+                  <PetAvatarPicker value={myCat} onChange={setMyCat} selectedMood="love" size={42} />
                 </div>
 
                 {error && <div className="notice-box notice-error">{error}</div>}
@@ -625,43 +613,20 @@ export function AuthOnboarding({
 
                 {/* Quick Avatar pickers */}
                 <div className="field">
-                  <span className="field-label">Elige tu gatito ({myName || 'Gatito 1'})</span>
-                  <div className="cat-picker-grid">
-                    {CAT_AVATARS.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className={`cat-pick-btn ${myCat === cat.id ? 'selected' : ''}`}
-                        onClick={() => setMyCat(cat.id)}
-                      >
-                        <CatAvatar catId={cat.id} size={40} mood={myCat === cat.id ? 'love' : 'happy'} />
-                        <span className="cat-pick-name">{cat.label.split(' ')[0]}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <span className="field-label">Tu avatar ({myName || 'Pareja 1'})</span>
+                  <PetAvatarPicker value={myCat} onChange={setMyCat} selectedMood="love" size={40} />
                 </div>
 
                 <div className="field">
                   <span className="field-label">
-                    Gatito de tu pareja ({partnerName || 'Gatito 2'})
+                    Avatar de tu pareja ({partnerName || 'Pareja 2'})
                   </span>
-                  <div className="cat-picker-grid">
-                    {CAT_AVATARS.map((cat) => (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        className={`cat-pick-btn ${partnerCat === cat.id ? 'selected' : ''}`}
-                        onClick={() => setPartnerCat(cat.id)}
-                      >
-                        <CatAvatar
-                          catId={cat.id}
-                          size={40}
-                          mood={partnerCat === cat.id ? 'wink' : 'happy'}
-                        />
-                        <span className="cat-pick-name">{cat.label.split(' ')[0]}</span>
-                      </button>
-                    ))}
-                  </div>
+                  <PetAvatarPicker
+                    value={partnerCat}
+                    onChange={setPartnerCat}
+                    selectedMood="wink"
+                    size={40}
+                  />
                 </div>
 
                 <label

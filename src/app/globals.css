@@ -2177,6 +2177,415 @@ button {
 }
 
 /* ============================================================================
+   v3: End-of-Month Surplus Transfer, Paw-Coin Jar Animation, Pets & Backgrounds
+   ============================================================================ */
+.balance-motto-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.balance-motto-row .balance-motto {
+  margin-top: 0;
+}
+
+.month-end-banner {
+  background: linear-gradient(135deg, #d6faf0 0%, #fff2c2 100%);
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  animation: popIn 0.3s var(--ease-bounce);
+}
+
+.month-end-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 240px;
+}
+
+.month-end-title {
+  font-family: var(--font-display), sans-serif;
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.month-end-desc {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  margin-top: 2px;
+}
+
+.month-end-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.surplus-inline-cta {
+  background: var(--mint-soft);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.surplus-highlight-box {
+  background: var(--mint-soft);
+  border: var(--border);
+  border-radius: 20px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 14px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.surplus-big-val {
+  font-family: var(--font-display), sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--mint-deep);
+  line-height: 1.1;
+}
+
+.transfer-mode-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.transfer-mode-btn {
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
+  background: #ffffff;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+  transition: transform 0.14s var(--ease-bounce), background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.transfer-mode-btn strong {
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.92rem;
+  color: var(--ink);
+}
+
+.transfer-mode-btn.selected {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+/* Cat & Dog Avatar Species Tabs */
+.pet-species-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  background: var(--cream);
+  padding: 5px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+}
+
+.pet-species-btn {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  padding: 7px 10px;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+  transition: all 0.14s ease;
+}
+
+.pet-species-btn.active {
+  background: var(--pink-soft);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 2.5px 0 var(--ink);
+}
+
+/* Background Presets & Custom Gallery Modal */
+.bg-presets-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.bg-preset-card {
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  background: #ffffff;
+  padding: 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: transform 0.14s var(--ease-bounce), box-shadow 0.14s ease;
+}
+
+.bg-preset-card:hover {
+  transform: translateY(-2px);
+}
+
+.bg-preset-card.selected {
+  background: var(--yellow-soft);
+  box-shadow: 0 4px 0 var(--ink);
+  transform: translateY(-2px);
+}
+
+.bg-preset-swatch {
+  width: 100%;
+  height: 54px;
+  border-radius: 11px;
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.bg-check-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: #ffffff;
+  border: 2px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bg-preset-label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--ink);
+  text-align: center;
+}
+
+.custom-bg-box {
+  background: #ffffff;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  padding: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.custom-bg-preview {
+  height: 92px;
+  border-radius: 13px;
+  border: 2.5px solid var(--ink);
+  background-size: cover;
+  background-position: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ============================================================================
+   Paw-Stamped Coins Falling into Cartoon Savings Jar Animation
+   ============================================================================ */
+.coin-jar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  background: rgba(43, 20, 53, 0.62);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  animation: fadeIn 0.2s ease;
+}
+
+.coin-jar-card {
+  width: 100%;
+  max-width: 360px;
+  background: var(--cream);
+  border: var(--border);
+  border-radius: 30px;
+  box-shadow: 0 10px 0 var(--ink);
+  padding: 20px 20px 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: modalPop 0.28s var(--ease-bounce);
+}
+
+.coin-jar-stage {
+  position: relative;
+  width: 240px;
+  height: 270px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.savings-jar-svg {
+  width: 196px;
+  height: 188px;
+  position: relative;
+  z-index: 2;
+  transform-origin: center bottom;
+  animation: jarBounceHit 0.55s ease-in-out 0.7s 3;
+}
+
+.falling-paw-coin {
+  position: absolute;
+  top: -12px;
+  z-index: 3;
+  opacity: 0;
+  animation-name: coinDropIntoJar;
+  animation-timing-function: cubic-bezier(0.32, 0.04, 0.74, 0.96);
+  animation-fill-mode: forwards;
+}
+
+.jar-coin-fill {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: jarFillRise 1.6s var(--ease-bounce) 0.45s both;
+}
+
+.jar-sparkle {
+  position: absolute;
+  font-size: 1.3rem;
+  opacity: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.jar-sparkle-1 {
+  left: 24px;
+  top: 76px;
+  animation: sparklePop 1.2s ease-out 0.8s forwards;
+}
+.jar-sparkle-2 {
+  right: 26px;
+  top: 66px;
+  animation: sparklePop 1.2s ease-out 1.05s forwards;
+}
+.jar-sparkle-3 {
+  left: 34px;
+  top: 132px;
+  animation: sparklePop 1.2s ease-out 1.3s forwards;
+}
+.jar-sparkle-4 {
+  right: 30px;
+  top: 126px;
+  animation: sparklePop 1.2s ease-out 1.5s forwards;
+}
+
+.coin-jar-caption {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.coin-jar-amount {
+  font-family: var(--font-display), sans-serif;
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--mint-deep);
+  line-height: 1.05;
+}
+
+.coin-jar-goal {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+@keyframes coinDropIntoJar {
+  0% {
+    top: -18px;
+    opacity: 0;
+    transform: translateX(-50%) rotate(0deg) scale(0.85);
+  }
+  15% {
+    opacity: 1;
+  }
+  78% {
+    top: 122px;
+    opacity: 1;
+    transform: translateX(-50%) rotate(260deg) scale(1);
+  }
+  100% {
+    top: 158px;
+    opacity: 0;
+    transform: translateX(-50%) rotate(340deg) scale(0.75);
+  }
+}
+
+@keyframes jarFillRise {
+  0% {
+    transform: translateY(68px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+@keyframes jarBounceHit {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  40% {
+    transform: scale(1.06, 0.93);
+  }
+  70% {
+    transform: scale(0.97, 1.03);
+  }
+}
+
+@keyframes sparklePop {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+    transform: translateY(-6px) scale(1.18);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.8);
+  }
+}
+
+/* ============================================================================
    Responsive Breakpoints
    ============================================================================ */
 @media (max-width: 960px) {
@@ -2221,6 +2630,14 @@ button {
     grid-template-columns: repeat(3, 1fr);
   }
 
+  .bg-presets-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .transfer-mode-grid {
+    grid-template-columns: 1fr;
+  }
+
   .two-col-inputs,
   .summary-tiles {
     grid-template-columns: 1fr;
@@ -2246,4 +2663,5 @@ button {
     width: calc(100% - 24px);
   }
 }
+
 

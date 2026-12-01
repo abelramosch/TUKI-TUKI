@@ -24,9 +24,18 @@ import {
   PiggyBank,
   ShieldAlert,
   PieChart,
+  Palette,
+  Coins,
 } from 'lucide-react';
 import {
+  applyBackgroundToDocument,
+  DEFAULT_BG_PREF,
+  loadBackgroundPreference,
+  saveBackgroundPreference,
+} from '@/lib/backgroundStore';
+import {
   currentMonthKey,
+  daysLeftInCurrentMonth,
   formatMoney,
   formatMonthLabel,
   formatRelativeTime,
@@ -49,6 +58,7 @@ import {
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase';
 import type {
   ActivityLog,
+  BackgroundPreference,
   CatAvatarId,
   CategoryBudget,
   CoupleMember,
@@ -62,11 +72,14 @@ import type {
   TransactionReaction,
 } from '@/lib/types';
 import { AnalyticsPanel } from './AnalyticsPanel';
+import { AppearanceModal } from './AppearanceModal';
 import { AuthOnboarding } from './AuthOnboarding';
 import { BudgetsPanel } from './BudgetsPanel';
 import { CatAvatar } from './CatAvatar';
+import { CoinJarAnimationOverlay, type CoinJarCelebration } from './CoinJarAnimationOverlay';
 import { GoalsAndBillsPanel } from './GoalsAndBillsPanel';
 import { InviteModal } from './InviteModal';
+import { MonthEndTransferModal } from './MonthEndTransferModal';
 import { SettingsModal } from './SettingsModal';
 import { TransactionModal, type TransactionFormValues } from './TransactionModal';
 
@@ -125,11 +138,28 @@ export function CoupleApp() {
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
-  // Modals
+  // Modals & Animations
   const [showTxModal, setShowTxModal] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [showAppearanceModal, setShowAppearanceModal] = useState(false);
+  const [showTransferModal, setShowTransferModal] = useState(false);
+  const [dismissedTransferMonths, setDismissedTransferMonths] = useState<Record<string, boolean>>({});
+  const [jarCelebration, setJarCelebration] = useState<CoinJarCelebration | null>(null);
+
+  // Background theme / custom gallery wallpaper (persisted per device)
+  const [bgPref, setBgPref] = useState<BackgroundPreference>(DEFAULT_BG_PREF);
+
+  useEffect(() => {
+    applyBackgroundToDocument(bgPref);
+  }, [bgPref]);
+
+  const handleBackgroundChange = useCallback((next: BackgroundPreference) => {
+    setBgPref(next);
+    saveBackgroundPreference(next);
+    applyBackgroundToDocument(next);
+  }, []);
 
   // Toasts & PWA Install
   const [toasts, setToasts] = useState<ToastNotice[]>([]);
@@ -378,6 +408,11 @@ export function CoupleApp() {
         }
         if (resolvedCode && mounted) {
           setInitialInviteCode(resolvedCode);
+        }
+        const savedBg = loadBackgroundPreference();
+        if (mounted) {
+          setBgPref(savedBg);
+          applyBackgroundToDocument(savedBg);
         }
       }
 
@@ -1133,12 +1168,21 @@ export function CoupleApp() {
         created_at: new Date().toISOString(),
       };
       commitDemo({ goals: nextGoals, activities: [newLog, ...activities] });
-      pushToast({
-        title: deltaAmount >= 0 ? '¡Abono guardado en la alcancía!' : 'Retiro registrado',
-        subtitle: `${goal.emoji} ${goal.title} · ${formatMoney(Math.abs(deltaAmount), couple.currency_code)}`,
-        cat: currentMember.cat_avatar,
-        tone: deltaAmount >= 0 ? 'mint' : 'yellow',
-      });
+      if (deltaAmount > 0) {
+        setJarCelebration({
+          amount: deltaAmount,
+          goalTitle: goal.title,
+          goalEmoji: goal.emoji,
+          currencyCode: couple.currency_code,
+        });
+      } else {
+        pushToast({
+          title: 'Retiro registrado',
+          subtitle: `${goal.emoji} ${goal.title} · ${formatMoney(Math.abs(deltaAmount), couple.currency_code)}`,
+          cat: currentMember.cat_avatar,
+          tone: 'yellow',
+        });
+      }
       return;
     }
 
@@ -1165,11 +1209,188 @@ export function CoupleApp() {
       message: msg,
     });
 
-    pushToast({
-      title: deltaAmount >= 0 ? '¡Abono guardado en la alcancía!' : 'Retiro registrado',
-      subtitle: `${goal.emoji} ${goal.title} · ${formatMoney(Math.abs(deltaAmount), couple.currency_code)}`,
-      cat: currentMember.cat_avatar,
-      tone: deltaAmount >= 0 ? 'mint' : 'yellow',
+    if (deltaAmount > 0) {
+      setJarCelebration({
+        amount: deltaAmount,
+        goalTitle: goal.title,
+        goalEmoji: goal.emoji,
+        currencyCode: couple.currency_code,
+      });
+    } else {
+      pushToast({
+        title: 'Retiro registrado',
+        subtitle: `${goal.emoji} ${goal.title} · ${formatMoney(Math.abs(deltaAmount), couple.currency_code)}`,
+        cat: currentMember.cat_avatar,
+        tone: 'yellow',
+      });
+    }
+
+    await loadSupabaseWorkspace(authUserId);
+  };
+
+  // Month-End Surplus Transfer to Savings Jar + Paw-Coin Jar Animation
+  const handleConfirmMonthEndTransfer = async (params: {
+    goalId: string | null;
+    newGoalTitle?: string;
+    amount: number;
+    deductFromMonth: boolean;
+    monthKey: string;
+  }) => {
+    if (!couple || !currentMember) return;
+    const { goalId, newGoalTitle, amount, deductFromMonth, monthKey } = params;
+
+    const existingGoal = goalId ? goals.find((g) => g.id === goalId) ?? null : null;
+    const targetTitle = existingGoal ? existingGoal.title : (newGoalTitle || 'Ahorros del mes');
+    const targetEmoji = existingGoal ? existingGoal.emoji : '🐷';
+
+    // Date to record the deduction movement if enabled
+    const today = todayISO();
+    const [y, m] = monthKey.split('-').map(Number);
+    const lastDay = y && m ? new Date(y, m, 0).getDate() : 28;
+    const occurredAt = today.startsWith(monthKey)
+      ? today
+      : `${monthKey}-${String(lastDay).padStart(2, '0')}`;
+
+    const logMessage = `${currentMember.display_name} transfirió saldo de ${formatMonthLabel(
+      monthKey
+    )} a ahorros: ${targetEmoji} "${targetTitle}"`;
+
+    if (isDemoMode) {
+      let nextGoals: SavingsGoal[];
+      if (existingGoal) {
+        nextGoals = goals.map((g) =>
+          g.id === existingGoal.id
+            ? {
+                ...g,
+                current_amount: Math.round((g.current_amount + amount) * 100) / 100,
+                updated_at: new Date().toISOString(),
+              }
+            : g
+        );
+      } else {
+        const createdGoal: SavingsGoal = {
+          id: makeLocalId('goal'),
+          couple_id: couple.id,
+          title: targetTitle,
+          emoji: targetEmoji,
+          target_amount: amount,
+          current_amount: amount,
+          color: '#18C59B',
+          created_by: currentMember.id,
+          created_at: new Date().toISOString(),
+        };
+        nextGoals = [createdGoal, ...goals];
+      }
+
+      const nextTransactions = deductFromMonth
+        ? [
+            {
+              id: makeLocalId('tx'),
+              couple_id: couple.id,
+              created_by: currentMember.id,
+              created_by_name: currentMember.display_name,
+              created_by_cat: currentMember.cat_avatar,
+              type: 'expense' as const,
+              amount,
+              title: `Ahorro fin de mes → ${targetTitle}`,
+              category: 'ahorro_gasto',
+              notes: `Saldo transferido de ${formatMonthLabel(monthKey)}`,
+              occurred_at: occurredAt,
+              created_at: new Date().toISOString(),
+            },
+            ...transactions,
+          ]
+        : transactions;
+
+      const newLog: ActivityLog = {
+        id: makeLocalId('act'),
+        couple_id: couple.id,
+        actor_id: currentMember.id,
+        actor_name: currentMember.display_name,
+        actor_cat: currentMember.cat_avatar,
+        action: 'goal_funded',
+        tx_type: 'income',
+        tx_amount: amount,
+        message: logMessage,
+        created_at: new Date().toISOString(),
+      };
+
+      commitDemo({
+        goals: nextGoals,
+        transactions: nextTransactions,
+        activities: [newLog, ...activities],
+      });
+
+      setJarCelebration({
+        amount,
+        goalTitle: targetTitle,
+        goalEmoji: targetEmoji,
+        currencyCode: couple.currency_code,
+      });
+      return;
+    }
+
+    // Real Supabase mode
+    const supabase = getSupabaseClient();
+    if (!supabase || !authUserId) return;
+
+    if (existingGoal) {
+      const nextAmount = Math.round((existingGoal.current_amount + amount) * 100) / 100;
+      const { error } = await supabase
+        .from('savings_goals')
+        .update({ current_amount: nextAmount, updated_at: new Date().toISOString() })
+        .eq('id', existingGoal.id);
+      if (error) {
+        handleV2Error(error, 'No se pudo transferir a la alcancía');
+        throw new Error(error.message);
+      }
+    } else {
+      const { error } = await supabase.from('savings_goals').insert({
+        couple_id: couple.id,
+        title: targetTitle,
+        emoji: targetEmoji,
+        target_amount: amount,
+        current_amount: amount,
+        color: '#18C59B',
+        created_by: authUserId,
+      });
+      if (error) {
+        handleV2Error(error, 'No se pudo crear la alcancía');
+        throw new Error(error.message);
+      }
+    }
+
+    if (deductFromMonth) {
+      await supabase.from('transactions').insert({
+        couple_id: couple.id,
+        created_by: authUserId,
+        created_by_name: currentMember.display_name,
+        created_by_cat: currentMember.cat_avatar,
+        type: 'expense',
+        amount,
+        title: `Ahorro fin de mes → ${targetTitle}`,
+        category: 'ahorro_gasto',
+        notes: `Saldo transferido de ${formatMonthLabel(monthKey)}`,
+        occurred_at: occurredAt,
+      });
+    }
+
+    await supabase.from('activity_logs').insert({
+      couple_id: couple.id,
+      actor_id: authUserId,
+      actor_name: currentMember.display_name,
+      actor_cat: currentMember.cat_avatar,
+      action: 'goal_funded',
+      tx_type: 'income',
+      tx_amount: amount,
+      message: logMessage,
+    });
+
+    setJarCelebration({
+      amount,
+      goalTitle: targetTitle,
+      goalEmoji: targetEmoji,
+      currencyCode: couple.currency_code,
     });
 
     await loadSupabaseWorkspace(authUserId);
@@ -1744,6 +1965,25 @@ export function CoupleApp() {
     return recurringExpenses.filter((b) => b.last_paid_month !== selectedMonth).length;
   }, [recurringExpenses, selectedMonth]);
 
+  // Monthly surplus (Ingresos - Gastos) for the selected month
+  const monthlySurplus = useMemo(() => {
+    let inc = 0;
+    let exp = 0;
+    for (const tx of monthlyTransactions) {
+      if (tx.type === 'income') inc += tx.amount;
+      else exp += tx.amount;
+    }
+    return Math.round((inc - exp) * 100) / 100;
+  }, [monthlyTransactions]);
+
+  const currentMonth = currentMonthKey();
+  const isEndOfCurrentMonth = selectedMonth === currentMonth && daysLeftInCurrentMonth() <= 5;
+  const isCompletedPastMonth = selectedMonth < currentMonth;
+  const showEndOfMonthAlert =
+    monthlySurplus > 0 &&
+    (isEndOfCurrentMonth || isCompletedPastMonth) &&
+    !dismissedTransferMonths[selectedMonth];
+
   // Loading state
   if (booting) {
     return (
@@ -1752,7 +1992,7 @@ export function CoupleApp() {
         style={{ alignItems: 'center', justifyContent: 'center', textAlign: 'center' }}
       >
         <CatAvatar catId="naranja" size={88} mood="love" />
-        <h1 style={{ fontSize: '1.8rem' }}>Despertando a los gatitos...</h1>
+        <h1 style={{ fontSize: '1.8rem' }}>Despertando a las mascotas...</h1>
       </main>
     );
   }
@@ -1823,7 +2063,7 @@ export function CoupleApp() {
               type="button"
               className="demo-switcher-btn"
               onClick={handleSwitchDemoPartner}
-              title="Cambiar entre los dos gatitos para probar cómo ve cada uno lo que añade o quita el otro"
+              title="Cambiar entre los dos perfiles para probar cómo ve cada uno lo que añade o quita el otro"
             >
               <CatAvatar catId={currentMember.cat_avatar} size={28} />
               <span>Soy {currentMember.display_name}</span>
@@ -1852,8 +2092,20 @@ export function CoupleApp() {
             type="button"
             className="btn btn-white btn-icon"
             style={{ width: 38, height: 38 }}
+            onClick={() => setShowAppearanceModal(true)}
+            aria-label="Cambiar fondo"
+            title="Cambiar fondo o subir foto de galería"
+          >
+            <Palette size={18} />
+          </button>
+
+          <button
+            type="button"
+            className="btn btn-white btn-icon"
+            style={{ width: 38, height: 38 }}
             onClick={() => setShowSettingsModal(true)}
             aria-label="Ajustes"
+            title="Ajustes del nidito"
           >
             <Settings size={18} />
           </button>
@@ -1913,6 +2165,47 @@ export function CoupleApp() {
         </button>
       </nav>
 
+      {/* Automatic Month-End Surplus Notice Banner */}
+      {showEndOfMonthAlert && (
+        <div className="cartoon-card month-end-banner">
+          <div className="month-end-banner-left">
+            <span style={{ fontSize: '2rem', lineHeight: 1 }}>🪙🐷</span>
+            <div>
+              <div className="month-end-title">
+                {isCompletedPastMonth
+                  ? `¡Les quedó saldo libre en ${formatMonthLabel(selectedMonth)}!`
+                  : `¡Fin de mes con saldo positivo en ${formatMonthLabel(selectedMonth)}!`}
+              </div>
+              <div className="month-end-desc">
+                Tienen{' '}
+                <strong>{formatMoney(monthlySurplus, couple.currency_code)}</strong> disponibles
+                (ingresos − gastos). ¿Quieren pasar un monto parcial o total a su tarro de ahorros?
+              </div>
+            </div>
+          </div>
+
+          <div className="month-end-actions">
+            <button
+              type="button"
+              className="btn btn-mint btn-sm"
+              onClick={() => setShowTransferModal(true)}
+            >
+              <Coins size={16} />
+              Pasar a ahorros
+            </button>
+            <button
+              type="button"
+              className="btn btn-white btn-sm"
+              onClick={() =>
+                setDismissedTransferMonths((prev) => ({ ...prev, [selectedMonth]: true }))
+              }
+            >
+              Más tarde
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Hero Balance + Couple Monthly Spend Card (Point 2) */}
       <section className="balance-section">
         <div className="balance-card">
@@ -1927,7 +2220,20 @@ export function CoupleApp() {
               <div className="balance-value">
                 {formatMoney(totals.balance, couple.currency_code)}
               </div>
-              <div className="balance-motto">🐱 «Gatos y gastos, todo bajo control.»</div>
+              <div className="balance-motto-row">
+                <div className="balance-motto">🐱 «Gatos y gastos, todo bajo control.»</div>
+                {monthlySurplus > 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-yellow btn-sm"
+                    onClick={() => setShowTransferModal(true)}
+                    title="Transferir saldo parcial o total del mes a sus alcancías de ahorro"
+                  >
+                    <PiggyBank size={15} />
+                    Pasar saldo a ahorros
+                  </button>
+                )}
+              </div>
             </div>
             <span className="currency-badge">
               {currencyOpt.flag} {currencyOpt.code}
@@ -2468,8 +2774,10 @@ export function CoupleApp() {
         <GoalsAndBillsPanel
           currencyCode={couple.currency_code}
           activeMonthKey={selectedMonth}
+          monthlySurplus={monthlySurplus}
           goals={goals}
           recurringExpenses={recurringExpenses}
+          onOpenMonthEndTransfer={() => setShowTransferModal(true)}
           onCreateGoal={handleCreateGoal}
           onContributeGoal={handleContributeGoal}
           onDeleteGoal={handleDeleteGoal}
@@ -2479,7 +2787,7 @@ export function CoupleApp() {
         />
       )}
 
-      {/* TAB 3: Presupuestos con Gatito Reactivo (Point 4) */}
+      {/* TAB 3: Presupuestos con Mascota Reactiva (Point 4) */}
       {mainTab === 'budgets' && (
         <BudgetsPanel
           currencyCode={couple.currency_code}
@@ -2548,8 +2856,36 @@ export function CoupleApp() {
           currentMember={currentMember}
           isDemoMode={isDemoMode}
           onClose={() => setShowSettingsModal(false)}
+          onOpenAppearance={() => setShowAppearanceModal(true)}
           onSave={handleSaveSettings}
           onSignOut={handleSignOut}
+        />
+      )}
+
+      {showAppearanceModal && (
+        <AppearanceModal
+          preference={bgPref}
+          onChange={handleBackgroundChange}
+          onClose={() => setShowAppearanceModal(false)}
+        />
+      )}
+
+      {showTransferModal && monthlySurplus > 0 && (
+        <MonthEndTransferModal
+          monthKey={selectedMonth}
+          availableSurplus={monthlySurplus}
+          currencyCode={couple.currency_code}
+          goals={goals}
+          onClose={() => setShowTransferModal(false)}
+          onConfirmTransfer={handleConfirmMonthEndTransfer}
+        />
+      )}
+
+      {/* Paw-Stamped Coins Falling into Savings Jar Animation */}
+      {jarCelebration && (
+        <CoinJarAnimationOverlay
+          celebration={jarCelebration}
+          onDone={() => setJarCelebration(null)}
         />
       )}
 
