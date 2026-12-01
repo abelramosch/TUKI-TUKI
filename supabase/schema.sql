@@ -371,3 +371,22 @@ begin
     alter publication supabase_realtime add table public.profiles;
   end if;
 end $$;
+
+-- ============================================================================
+-- Permisos explícitos para el rol authenticated (necesarios antes de RLS)
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update on table public.profiles to authenticated;
+grant select, update on table public.couples to authenticated;
+grant select on table public.couple_members to authenticated;
+grant select, insert, update, delete on table public.transactions to authenticated;
+grant select, insert on table public.activity_logs to authenticated;
+
+grant execute on function public.is_couple_member(uuid) to authenticated;
+grant execute on function public.shares_couple_with(uuid) to authenticated;
+grant execute on function public.create_couple_space(text, text, text, text, text) to authenticated;
+grant execute on function public.join_couple_by_code(text, text, text, text) to authenticated;
+
+notify pgrst, 'reload schema';
+
