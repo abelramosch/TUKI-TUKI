@@ -702,6 +702,22 @@ button {
   margin-top: 4px;
 }
 
+.balance-motto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 248, 235, 0.94);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2.5px 0 var(--ink);
+  font-family: var(--font-display), sans-serif;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
 .currency-badge {
   background: var(--yellow);
   color: var(--ink);

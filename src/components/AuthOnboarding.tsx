@@ -245,7 +245,7 @@ export function AuthOnboarding({
             />
             <div>
               <div className="brand-title font-display">TUKI-TUKI</div>
-              <div className="brand-sub">Finanzas compartidas para parejas 🐾</div>
+              <div className="brand-sub">Gatos y gastos, todo bajo control. 🐾</div>
             </div>
           </div>
 

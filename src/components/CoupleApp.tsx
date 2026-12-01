@@ -428,6 +428,25 @@ export function CoupleApp() {
     };
   }, [isDemoMode, couple?.id, couple?.currency_code, authUserId, loadSupabaseWorkspace, pushToast]);
 
+  // Resync workspace automatically when returning to the PWA from background/sleep on mobile
+  useEffect(() => {
+    if (isDemoMode || !isSupabaseConfigured || !couple?.id || !authUserId) return;
+    const handleForeground = () => {
+      if (document.visibilityState === 'visible') {
+        void loadSupabaseWorkspace(authUserId);
+      }
+    };
+    const handleFocus = () => {
+      void loadSupabaseWorkspace(authUserId);
+    };
+    document.addEventListener('visibilitychange', handleForeground);
+    window.addEventListener('focus', handleFocus);
+    return () => {
+      document.removeEventListener('visibilitychange', handleForeground);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isDemoMode, couple?.id, authUserId, loadSupabaseWorkspace]);
+
   // Demo Mode cross-tab BroadcastChannel + storage sync
   useEffect(() => {
     if (!isDemoMode || typeof window === 'undefined') return;
@@ -1109,6 +1128,7 @@ export function CoupleApp() {
               <div className="balance-value">
                 {formatMoney(totals.balance, couple.currency_code)}
               </div>
+              <div className="balance-motto">🐱 «Gatos y gastos, todo bajo control.»</div>
             </div>
             <span className="currency-badge">
               {currencyOpt.flag} {currencyOpt.code}

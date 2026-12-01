@@ -1,7 +1,7 @@
 {
-  "name": "TUKI-TUKI · Finanzas en Pareja",
+  "name": "TUKI-TUKI · Gatos y gastos, todo bajo control",
   "short_name": "TUKI-TUKI",
-  "description": "App de finanzas compartidas para parejas con gatitos en tiempo real.",
+  "description": "Gatos y gastos, todo bajo control. Finanzas compartidas para parejas con gatitos en tiempo real.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

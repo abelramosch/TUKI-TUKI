@@ -16,9 +16,9 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: 'TUKI-TUKI · Finanzas en Pareja con Gatitos',
+  title: 'TUKI-TUKI · Gatos y gastos, todo bajo control',
   description:
-    'App de finanzas compartidas en tiempo real para parejas. Enlaza a los dos, registra ingresos y gastos y mira al instante lo que añade o quita tu pareja.',
+    'Gatos y gastos, todo bajo control. App de finanzas compartidas en tiempo real para parejas: enlaza a los dos y mira al instante lo que añade o quita tu pareja.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
